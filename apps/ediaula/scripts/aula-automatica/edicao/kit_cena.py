@@ -105,7 +105,9 @@ def margem_card(w):
 
 def largura_card(larg_texto):
     """A largura do card para um texto de larg_texto px caber com a margem dos dois lados."""
-    return larg_texto + 96 if larg_texto + 96 <= 800 else larg_texto / 0.88
+    # 2 px a mais: com a largura exata, o arredondamento dava o texto como "não cabe" e quebrava a linha à toa
+    # (capa da Farol A1P4, 28/11/2026: "Faça" sozinho numa linha).
+    return (larg_texto + 96 if larg_texto + 96 <= 800 else larg_texto / 0.88) + 2
 
 
 def quebrar(c, texto, tam, maxw, familia="Baloo 2", peso=800):

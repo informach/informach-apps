@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from edisvg_cena import AMARELO, BRANCO, NOITE, SUAVE, TINTA, VAIVEM, VERDE, Cena, mao_toque  # noqa: E402
+from edisvg_cena import AMARELO, BRANCO, NOITE, SUAVE, TINTA, VAIVEM, VERDE, Cena, mao_toque, nid  # noqa: E402
 from kit_cena import (  # noqa: E402
     AMARELO_DEGRAU,
     anel,
@@ -147,8 +147,9 @@ def a1p1():
     painel = Painel(c, t0 + 0.05, t1)
     painel.cenario(t0 + 0.1, t1)
     painel.personagem(t0 + 0.1, t1, [(t0, *INICIO)])
-    # O barco, o farol apagado e a chave ganham o pulinho um por vez (a frase toda fica debaixo da capa).
-    raios(c, "Farol", *painel.ponto(404, 116), 150, t0 + 0.6, t1)
+    # A chave do título ganha o anel (raios em volta do farol o deixavam com cara de aceso, e no jogo ele começa
+    # apagado).
+    anel(c, "A chave", *painel.ponto(CHAVE[0] + 16, CHAVE[1] + 16), 58, t0 + 0.6, t1)
     salvar(c, "a-chave-do-farol")
 
     # 2. O caminho fica para você descobrir; e a surpresa do fim do curso, na caixa que chacoalha.
@@ -227,9 +228,12 @@ def a1p3():
     titulo(c, [("Um ", False), ("desenho animado", True)], t0 + 0.05, t_pouco - 0.05)
     titulo(c, [("Só um ", False), ("pouquinho", True)], t_pouco, t1)
     W, H, X, Y = 640, 420, 330, 340
-    # Antes de passar rápido: três folhas em leque, paradas.
+    # Antes de passar rápido: três folhas em leque, paradas, entrando uma por vez desde o título (antes, os 3 s
+    # até "desenhos parados" ficavam só com o título).
+    passo_leque = max(0.25, (t_parados - t0 - 0.4) / 3)
     for k in range(3):
-        folha(c, f"Leque {k + 1}", X - 120 + 120 * k, Y + 30 - 15 * k, W, H, t_parados + 0.25 * k, t_rapido - 0.05,
+        folha(c, f"Leque {k + 1}", X - 120 + 120 * k, Y + 30 - 15 * k, W, H, t0 + 0.4 + passo_leque * k,
+              t_rapido - 0.05,
               0.15 + 0.12 * k)
     # Passando bem rápido: uma folha por vez, o personagem um pouco mais adiante em cada uma.
     n, passo = 8, 0.14
@@ -293,15 +297,18 @@ def a1p3():
     t_zappy = p("vai te mostrando", t_solta)
     t_rep = p("você pode repetir", t_zappy)
     titulo(c, [("Hora de ", False), ("investigar", True)], t_inv, t1)
+    zappy_vivo(c, "pensando", 100, 430, 320, t_inv + 0.1, t_zappy + 0.25)
     for k in range(3):
-        folha(c, f"Cada quadro {k + 1}", 160 + 340 * k, 480, 300, 230, t_cada + 0.2 * k, t_apert - 0.05,
+        folha(c, f"Cada quadro {k + 1}", 480 + 265 * k, 520, 240, 190, t_cada + 0.2 * k, t_apert - 0.05,
               0.15 + 0.3 * k)
-    tecla(c, "Apertada", 340, 330, 300, True, t_apert, t_zappy - 0.1)
-    rotulo(c, "Apertada", "Apertada", 490, 700, t_apert + 0.1, t_zappy - 0.1, estilo="acao", largura=largura_comum(c, ["Apertada", "Solta"]))
-    tecla(c, "Solta 2", 820, 330, 300, False, t_solta, t_zappy - 0.1)
-    rotulo(c, "Solta 2", "Solta", 970, 700, t_solta + 0.1, t_zappy - 0.1, estilo="termo", largura=largura_comum(c, ["Apertada", "Solta"]))
-    _, cabeca = zappy_vivo(c, "falando", 300, 460, 360, t_zappy - 0.1, t1,
-                           falas=[(t_zappy, t_rep - 0.1), (t_rep, t1 - 0.2)])
+    larg = largura_comum(c, ["Apertada", "Solta"])
+    tecla(c, "Apertada", 560, 520, 260, True, t_apert, t1)
+    rotulo(c, "Apertada", "Apertada", 690, 860, t_apert + 0.1, t1, estilo="acao", largura=larg)
+    tecla(c, "Solta 2", 900, 520, 260, False, t_solta, t1)
+    rotulo(c, "Solta 2", "Solta", 1030, 860, t_solta + 0.1, t1, estilo="termo", largura=larg)
+    # Entra por baixo do pensando, sem o pulinho: a troca de pose cruza, sem o Zappy sumir.
+    _, cabeca = zappy_vivo(c, "falando", 100, 430, 320, t_zappy - 0.1, t1,
+                           falas=[(t_zappy, t_rep - 0.1), (t_rep, t1 - 0.2)], pop=False)
     balao_fala(c, "Testar", "Eu te mostro o que testar!", cabeca, t_zappy, t_rep - 0.05, tam=42, maxw=420)
     balao_fala(c, "Repetir", "Pode repetir quando quiser!", cabeca, t_rep, t1, tam=42, maxw=420)
     salvar(c, "investigue")
@@ -364,7 +371,7 @@ def a1p5():
     c.mostra(praia, t0 + 0.05, t1)
     aid, pw, _ = c.imagem("aventureiro")
     lado = 150
-    img = {"id": "aventureiro-janela", "name": "aventureiro", "tag": "image", "assetId": aid,
+    img = {"id": nid(), "name": "aventureiro", "tag": "image", "assetId": aid,
            "attrs": {"x": "0", "y": "0", "width": str(pw), "height": str(pw)}, "text": "", "children": [],
            "transform": {"x": 0, "y": 0, "rotation": 0, "sx": 1, "sy": 1, "opacity": 100}, "visible": True,
            "locked": False}
@@ -425,16 +432,20 @@ def a1p5():
     titulo(c, [("O que ", False), ("acontece", True), ("?", False)], t0 + 0.05, t_inv - 0.05)
     titulo(c, [("Hora de ", False), ("investigar", True)], t_inv, t1)
     t_testar = p("Isso você vai testar", t0)
+    t_beirada = p("na beirada da tela", t_inv)
     rotulo(c, "Pergunta", "?", 760, 560, t0 + 0.2, t_inv - 0.05, estilo="escuro", tam="g")
-    zappy_vivo(c, "pensando", 300, 460, 340, t0 + 0.3, t_inv - 0.05)
+    zappy_vivo(c, "pensando", 100, 430, 320, t0 + 0.3, t_zappy + 0.25)
     rotulo(c, "Testar", "Você vai testar", 760, 760, t_testar, t_inv - 0.05, estilo="acao")
-    icone(c, "Sem limite", 340, 330, 300, "#FFFFFF", "#B9C6D9", "aventureiro", 215, t_sem, t_zappy - 0.1)
-    rotulo(c, "Sem limite", "Sem limite", 490, 700, t_sem + 0.1, t_zappy - 0.1, estilo="termo", largura=largura_comum(c, ["Sem limite", "Com limite"]))
+    rotulo(c, "Beirada", "Na beirada da tela", 780, 640, t_beirada, t_sem - 0.05, estilo="termo", tam="g")
+    larg = largura_comum(c, ["Sem limite", "Com limite"])
+    icone(c, "Sem limite", 560, 520, 260, "#FFFFFF", "#B9C6D9", "aventureiro", 190, t_sem, t1)
+    rotulo(c, "Sem limite", "Sem limite", 690, 860, t_sem + 0.1, t1, estilo="termo", largura=larg)
     # Cartão branco: o verde da reação sumia no fundo verde do curso.
-    icone(c, "Com limite", 820, 330, 300, "#FFFFFF", "#B9C6D9", "aventureiro", 215, t_sem + 0.5, t_zappy - 0.1)
-    rotulo(c, "Com limite", "Com limite", 970, 700, t_sem + 0.6, t_zappy - 0.1, estilo="reacao", largura=largura_comum(c, ["Sem limite", "Com limite"]))
-    _, cabeca = zappy_vivo(c, "falando", 300, 460, 360, t_zappy - 0.1, t1,
-                           falas=[(t_zappy, t_rep - 0.1), (t_rep, t1 - 0.2)])
+    icone(c, "Com limite", 900, 520, 260, "#FFFFFF", "#B9C6D9", "aventureiro", 190, t_sem + 0.5, t1)
+    rotulo(c, "Com limite", "Com limite", 1030, 860, t_sem + 0.6, t1, estilo="reacao", largura=larg)
+    # Entra por baixo do pensando, sem o pulinho: a troca de pose cruza, sem o Zappy sumir.
+    _, cabeca = zappy_vivo(c, "falando", 100, 430, 320, t_zappy - 0.1, t1,
+                           falas=[(t_zappy, t_rep - 0.1), (t_rep, t1 - 0.2)], pop=False)
     balao_fala(c, "Testar", "Eu te mostro o que testar!", cabeca, t_zappy, t_rep - 0.05, tam=42, maxw=420)
     balao_fala(c, "Repetir", "Pode repetir quando quiser!", cabeca, t_rep, t1, tam=42, maxw=420)
     salvar(c, "investigue")

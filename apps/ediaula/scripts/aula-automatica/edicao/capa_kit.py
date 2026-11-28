@@ -13,7 +13,18 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from edisvg_cena import AMARELO, BRANCO, TINTA, VAIVEM, Cena, nid, tf  # noqa: E402
-from kit_cena import AMARELO_DEGRAU, ENTRELINHA_MARCA, balao_fala, caixa_marca, linha_de_base, marca_texto, medir  # noqa: E402
+from kit_cena import (  # noqa: E402
+    AMARELO_DEGRAU,
+    ENTRELINHA_MARCA,
+    balao_fala,
+    caixa_marca,
+    encaixar_texto,
+    largura_card,
+    linha_de_base,
+    margem_card,
+    marca_texto,
+    medir,
+)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("base")
@@ -50,18 +61,29 @@ kw = medir(c, kicker, 28) + 60
 # O cartão na largura do título (mais o respiro), nunca passando da área livre. A palavra-chave no marca-texto fica
 # numa linha própria, com entrelinha que deixa a caixa amarela longe das letras de cima (Helena, 27/11/2026), e o
 # cartão cresce para caber a caixa inteira com respiro embaixo.
+# Regra dos textos em card (Helena, 28/11/2026): o texto fica na área útil, com margem de 48 px ou 6% da largura; o
+# começo do título que não cabe quebra em palavras inteiras (o marca-texto segue na linha própria, inteiro na área).
 tam = 104
 CX = 96
-CW = min(1180, max(700, 56 * 2 + max(medir(c, linha1, tam) if linha1 else 0, medir(c, chave, tam) + 34)))
-yk = 196 + (tam * ENTRELINHA_MARCA if linha1 else 0)
+LARG_MAX = 1180
+pad = tam * 0.16
+marca_w = medir(c, chave, tam) + pad  # da letra até o fim da caixa amarela (ela começa pad antes da letra)
+precisa = max(medir(c, linha1, tam) if linha1 else 0, marca_w)
+CW = min(LARG_MAX, max(700, largura_card(precisa)))
+M = margem_card(CW)
+linhas, tam1 = encaixar_texto(c, linha1, tam, CW - 2 * M) if linha1 else ([], tam)
+yk = 196 + len(linhas) * tam * ENTRELINHA_MARCA
 CH = round(yk + caixa_marca(c, tam)[1] + 52)
 CY = 992 - CH
 filhos = [c.rect("degrau", 0, 9, CW, CH, "#075A3D", rx=36), c.rect("fundo", 0, 0, CW, CH, "#0B7A54", rx=36),
-          c.rect("selo degrau", 56, 44, kw, 52, AMARELO_DEGRAU, rx=26), c.rect("selo", 56, 40, kw, 52, AMARELO, rx=26),
-          c.texto("selo texto", kicker, 56 + kw / 2, 66 + linha_de_base(c, 28), 28, TINTA, ancora="middle")]
-if linha1:
-    filhos.append(c.texto("texto", linha1, 56, 196, tam, BRANCO))
-filhos.append(marca_texto(c, chave, 56 - tam * 0.16, yk, tam, nome="Título · marca")[0])
+          c.rect("selo degrau", M, 44, kw, 52, AMARELO_DEGRAU, rx=26), c.rect("selo", M, 40, kw, 52, AMARELO, rx=26),
+          c.texto("selo texto", kicker, M + kw / 2, 66 + linha_de_base(c, 28), 28, TINTA, ancora="middle")]
+if linhas:
+    t = c.texto("texto", "\n".join(linhas), M, 196, tam1, BRANCO)
+    if len(linhas) > 1:
+        t["textLayout"] = {"lineHeight": ENTRELINHA_MARCA}
+    filhos.append(t)
+filhos.append(marca_texto(c, chave, M - pad, yk, tam, nome="Título · marca")[0])
 cartao = c.grupo("Título da parte", CX, CY, filhos)
 c.nos.append(cartao)
 c.mostra(cartao, 0.15, None, sobe=24)
