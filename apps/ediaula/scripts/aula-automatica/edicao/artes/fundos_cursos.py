@@ -17,7 +17,9 @@ import os
 W, H = 1920, 1080
 # Fundo dado pela Helena: curso -> (arquivo em fontes-de-fundo, brilho). Cadê: "Paisagem azul minimalista com colinas
 # suaves" (27/11/2026), brilho 0,93 (a nuvem pequena passava a 4,05 de contraste com o branco; com 0,93, 4,63).
-FUNDOS_DADOS = {"cade": ("cade.png", 0.93)}
+# A Chave do Farol: "Paisagem verde com farol e veleiro" (28/11/2026), brilho 0,65 (o rio claro, (48, 202, 147), dava
+# 2,1 de contraste com o branco; com 0,65, 4,7). A pílula verde da reação ganha borda branca (kit_cena.FUNDOS_VERDES).
+FUNDOS_DADOS = {"cade": ("cade.png", 0.93), "farol": ("farol.png", 0.65)}
 CURSOS = {
     # Céu e jardim da capa: o azul, com folhinhas e flores.
     "cade": dict(topo="#3D6BE1", base="#3160D8", onda1="#5D88EE", onda2="#7FA1F3", escura1="#2A55C8",
