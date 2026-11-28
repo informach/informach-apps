@@ -236,6 +236,19 @@ for gi, g in enumerate(gestos):
                 alvo = [ck["x"] - 80, ck["y"] - 22, ck["x"] + 80, ck["y"] + 22]
             if alvo:
                 validos.append(dict(ck, alvo=alvo))
+        # Na ordem do tempo, e o mesmo botão clicado duas vezes em menos de 0,5 s conta uma só (fica o clique com o
+        # balão): o registro do Enviar da confirmação veio duplicado e fora de ordem, e a segunda moldura ficou no
+        # lugar da janela já fechada, tirando o balão "Clique em Enviar" (Farol A2P4, 28/11/2026).
+        validos.sort(key=lambda c_: c_["t"])
+        unicos = []
+        for ck in validos:
+            u = unicos[-1] if unicos else None
+            if u and abs(ck["t"] - u["t"]) < 0.5 and abs(centro(ck["alvo"])[0] - centro(u["alvo"])[0]) < 0.03 \
+                    and abs(centro(ck["alvo"])[1] - centro(u["alvo"])[1]) < 0.03:
+                unicos[-1] = ck if ck.get("balao") and not u.get("balao") else u
+                continue
+            unicos.append(ck)
+        validos = unicos
         # Cliques a menos de 2,5 s um do outro (Enviar meu projeto e a confirmação em Enviar) dividem um zoom só, que
         # pega os dois botões; dois zooms seguidos cortavam um ao outro e o balão do primeiro ia para antes.
         grupos_c = []
@@ -419,6 +432,24 @@ for gi, g in enumerate(gestos):
             caixa = r["depois"]
         elif r["bloco"] and not caixa:
             caixa = r["bloco"]
+    # Apontar um bloco de uma linha e a sonda devolver um contorno alto (a área de fora, quando o ponto cai no braço
+    # dela): vale o último contorno baixo registrado para o mesmo bloco (Farol A2P3, 28/11/2026: o destaque de
+    # "Criar variável temChave" virou uma faixa na beirada de Ao iniciar).
+    if v.startswith("apontar bloco") and caixa and caixa[3] - caixa[1] > 220:
+        nome_b = re.search(r'"([^"]+)"', v)
+        aqui = next((j for j, r in enumerate(regs) if regs_g and r is regs_g[0]), 0)
+        # Só gestos em que esse bloco é o contorno registrado: apontar o bloco, ou abrir e escolher um campo dele (o
+        # contorno é o do bloco do campo). Num "soltar X em cima do 0 em <bloco>", o contorno é o de X.
+        antes = [r for r in regs[:aqui] if nome_b and r.get("bloco") and r["bloco"][3] - r["bloco"][1] <= 220
+                 and (r["verbo"] == v or (r["verbo"].startswith(("escolher", "abrir campo"))
+                                          and r["verbo"].endswith(f'em "{nome_b.group(1)}"')))]
+        if antes:
+            # A união dos contornos na mesma linha (o bloco e o valor que entrou nele depois, o verdadeiro no lugar do
+            # 0, cujo campo foi aberto): o destaque vai do começo do bloco ao fim do valor.
+            ult = antes[-1]["bloco"]
+            linha = [r["bloco"] for r in antes if r["bloco"][1] < ult[3] and r["bloco"][3] > ult[1]]
+            caixa = [min(b[0] for b in linha), min(b[1] for b in linha), max(b[2] for b in linha),
+                     max(b[3] for b in linha)]
     campo = next((r["alvo"] for r in regs_g if r["fazer"] == "clicar" and r["tag"] == "g"), None)
     if v.startswith("arrastar até"):
         # A área que chegou: o maior bloco entre os próximos registros (a área contém os de dentro).
@@ -502,6 +533,13 @@ for gi, g in enumerate(gestos):
             ("encaixar", "soltar", "apontar bloco", "mostrar blocos", "arrastar até"))
         if bloco:
             apresentados.add(bloco)
+        # O gesto seguinte arrasta a área (o palco leva o cabeçalho ao alto e centraliza): o bloco que acabou de cair
+        # sai do lugar. O contorno fica só até lá e, sem 1 s de tela parada, não entra (Farol A2P2, 28/11/2026: o
+        # contorno da área recém-solta ficou no vazio enquanto ela subia).
+        seguinte = gestos[gi + 1] if gi + 1 < len(gestos) else None
+        if arrasto and seguinte and seguinte["verbo"].startswith(("arrastar até", "mostrar blocos")):
+            if seguinte["acao"] - (t1 + 0.1) < 1.0:
+                continue
         destaque(t1 + 0.1 if arrasto else ta - 0.3, 2.4 if arrasto else max(2.2, t1 - ta + 1.2), caixa,
                  f"destaque no bloco ({v[:40]})", escurecer=primeira, alvo=bloco)
 

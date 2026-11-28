@@ -6,6 +6,10 @@ que o pecas.py põe no lugar do template de abertura do EdiAula.
 Uso: capa_kit.py <base.edisvg> <pasta dos blocos> <pasta das peças> --arte capa-cade --aula 1 --parte 4
      --titulo "Faça alguém aparecer" --fala "Bora fazer alguém aparecer?" [--ponta 846,378] [--duracao 3]
 --ponta: onde a ponta do balão cai (a cabeça do personagem na capa, em pixels da cena de 1920 x 1080).
+
+O balão só aponta para a capa quando a arte do curso tem o Zappy desenhado (CAPAS_COM_ZAPPY, hoje só a do Cadê). Nas
+outras, o Zappy de verdade (zappy_kit, falando) entra ao lado do balão: um balão apontando para o vazio não serve
+(Helena, 28/11/2026). --zappy x,y,altura muda o lugar dele.
 """
 import argparse
 import os
@@ -13,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from edisvg_cena import AMARELO, BRANCO, TINTA, VAIVEM, Cena, nid, tf  # noqa: E402
+from zappy_kit import zappy_vivo  # noqa: E402
 from kit_cena import (  # noqa: E402
     AMARELO_DEGRAU,
     ENTRELINHA_MARCA,
@@ -37,6 +42,7 @@ ap.add_argument("--titulo", required=True)
 ap.add_argument("--fala", required=True)
 ap.add_argument("--ponta", default="846,378")
 ap.add_argument("--duracao", type=float, default=3.0)
+ap.add_argument("--zappy", default="720,250,300")
 a = ap.parse_args()
 
 T = a.duracao
@@ -88,7 +94,13 @@ cartao = c.grupo("Título da parte", CX, CY, filhos)
 c.nos.append(cartao)
 c.mostra(cartao, 0.15, None, sobe=24)
 
-px, py = (float(v) for v in a.ponta.split(","))
+# A capa com o Zappy desenhado (o Cadê) recebe o balão na cabeça dele; nas outras, o Zappy de verdade entra para falar.
+CAPAS_COM_ZAPPY = {"capa-cade"}
+if a.arte in CAPAS_COM_ZAPPY:
+    px, py = (float(v) for v in a.ponta.split(","))
+else:
+    zx, zy, zh = (float(v) for v in a.zappy.split(","))
+    _, (px, py) = zappy_vivo(c, "falando", zx, zy, zh, 0.3, None, falas=[(0.5, T - 0.2)])
 balao_fala(c, "Chamada", a.fala, (px, py), 0.5, None, tam=46, maxw=440, along=0.12)
 
 # A faixa da apresentadora fica livre: nada passa de x 1320 além da capa.

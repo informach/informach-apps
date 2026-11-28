@@ -29,6 +29,7 @@ from kit_cena import (  # noqa: E402
     titulo,
     trilha,
 )
+from ilha_cena import variavel  # noqa: E402
 from moedas_cena import Painel  # noqa: E402
 from tempos_da_voz import Voz  # noqa: E402
 from zappy_kit import zappy_vivo  # noqa: E402
@@ -38,6 +39,7 @@ BASE, BLOCOS, SAIDA = sys.argv[3:6]
 voz = Voz.da_parte("farol", AULA, PARTE)
 fim_anterior = 0.0
 numero = 0
+CENA_ATUAL = [None]
 FUNDO = "fundo-farol"
 # A capa cobre os primeiros 3 s; a cena começa no fim dela.
 FIM_DA_CAPA = 3.0
@@ -46,15 +48,20 @@ INICIO = (21, 141)
 CHAVE = (211, 53)
 
 
-def cena(nome, comeco, final):
+def cena(nome, comeco, final, colar=False, desde=0.0, atraso=0.0):
+    """colar: a cena começa onde a anterior acaba (parte de experiência: nada da tela entre duas cenas). desde: não
+    começa antes desse segundo (o Expandir do começo, que a criança vê acontecer na tela). atraso: começa um pouco
+    depois da frase, para o destaque do bloco que a gravação acabou de apontar ficar na tela antes da cena (o montar.py
+    tira o destaque que não tem 0,8 s)."""
     global fim_anterior
     t0, t1 = voz.trecho(comeco, final, depois=fim_anterior)
-    t0 = max(t0, FIM_DA_CAPA)
+    t0 = max(t0, FIM_DA_CAPA, desde) + atraso
     # Menos de 1,5 s de tela entre duas cenas vira uma piscada: a cena começa onde a anterior acaba.
-    if fim_anterior and 0 < t0 - fim_anterior < 1.5:
+    if fim_anterior and (colar or 0 < t0 - fim_anterior < 1.5):
         t0 = fim_anterior
     fim_anterior = t1
-    return Cena(f"Conceito · {nome}", t0, t1, BASE, BLOCOS, SAIDA, fundo=FUNDO), t0, t1
+    CENA_ATUAL[0] = Cena(f"Conceito · {nome}", t0, t1, BASE, BLOCOS, SAIDA, fundo=FUNDO)
+    return CENA_ATUAL[0], t0, t1
 
 
 def salvar(c, slug):
@@ -474,5 +481,534 @@ def a1p6():
     salvar(c, "lembra-do-limite")
 
 
-PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (1, 5): a1p5, (1, 6): a1p6}
+# ── Aula 2: a chave, a variável temChave e o aviso ─────────────────────────────────────────────────────────
+# Embaixo da chave e encostando nela (o personagem de 64 px sobe pela coluna da chave).
+EMBAIXO = (195, 141)
+NA_CHAVE = (195, 56)
+AVISO_1 = "Encontre a chave e vá ao farol"
+AVISO_2 = "Você pegou a chave! Agora vá ao farol."
+
+
+def ate_a_chave(t0, t1):
+    """O caminho do começo até encostar na chave: anda para a direita e depois sobe."""
+    meio = t0 + (t1 - t0) * 0.62
+    return [(t0, *INICIO)] + anda(t0, meio, INICIO, EMBAIXO)[1:] + anda(meio, t1, EMBAIXO, NA_CHAVE)[1:]
+
+
+def chave(painel, t0, t1, t_pega=None, raio=True):
+    """A chave no chão do jogo; em t_pega ela sai da partida (sobe, cresce e some), com os raios no lugar dela."""
+    c = painel.c
+    arq, x, y, w = "chave-dourada", *CHAVE, 32
+    g = painel.figura("Chave", arq, x, y, w, None, None)
+    fim = t_pega + 0.4 if t_pega else t1
+    c.trilha(g, "opacity", [(t0 - 0.01, 0, None), (t0, 0, None), (t0 + 0.28, 100, None)]
+             + ([(t_pega + 0.1, 100, None), (fim, 0, None)] if t_pega else [(t1 - 0.28, 100, None), (t1, 0, None)]))
+    if t_pega:
+        e = g["transform"]["sx"]
+        gx, gy = g["transform"]["x"], g["transform"]["y"]
+        lado = 32 * painel.s * painel.amplia
+        for prop, a, b in (("sx", e, 1.6 * e), ("sy", e, 1.6 * e), ("y", gy, gy - 70),
+                           ("x", gx, gx - lado * 0.3)):
+            c.trilha(g, prop, [(t_pega, a, SUAVE), (t_pega + 0.4, b, None)])
+        if raio:
+            raios(c, "Pegou", *painel.ponto(x + 16, y + 16), 54, t_pega, min(t1, t_pega + 1.6))
+    return g
+
+
+def temchave(c, cx, cy, valores, t0, t1, w=520):
+    """A variável temChave desenhada (aba laranja com o nome, o valor dentro). valores = [(t, texto), ...]."""
+    return valor_em(variavel(c, "Código · temChave", "temChave", cx, cy, [], w=w, t0=t0, t1=t1, cor_nome=TINTA),
+                    cx, cy, valores, t1)
+
+
+def valor_em(caixa, cx, cy, valores, t1, tam=64):
+    """Os valores dentro da caixa de uma variável, cada um no seu tempo; o último sai um pouco antes da caixa (no
+    último quadro, o texto não fica sobrando sem a caixa atrás)."""
+    c_ = CENA_ATUAL[0]
+    for k, (t, texto) in enumerate(valores):
+        fim = valores[k + 1][0] if k + 1 < len(valores) else t1 - 0.12
+        v = c_.texto(f"{caixa['name']} · valor {k + 1}", texto, cx, cy + tam * 0.34, tam, TINTA, ancora="middle", op=0)
+        c_.nos.append(v)
+        c_.mostra(v, t, fim, pop=True)
+    return caixa
+
+
+def papelzinho(c, x, y, t0, t1, linhas, t_linhas, w=440, h=300, vai=None):
+    """O recado num papelzinho amarelo, um pouco torto, com as linhas aparecendo uma a uma (como quem escreve).
+    Entra com o pulinho; vai=(t, x, y, escala) o leva para outro lugar, menor."""
+    filhos = [c.rect("degrau", 0, 10, w, h, AMARELO_DEGRAU, rx=18), c.rect("fundo", 0, 0, w, h, AMARELO, rx=18)]
+    g = c.grupo("Papelzinho", x, y, filhos, op=0)
+    g["transform"]["rotation"] = -4
+    c.nos.append(g)
+    c.mostra(g, t0, t1)
+    escala = [(t0, 0.6, SUAVE), (t0 + 0.28, 1.08, VAIVEM), (t0 + 0.42, 1.0, None)]
+    if vai:
+        tv, vx, vy, vs = vai
+        escala += [(tv, 1.0, SUAVE), (tv + 0.5, vs, None)]
+        c.trilha(g, "x", [(tv, x, SUAVE), (tv + 0.5, vx, None)])
+        c.trilha(g, "y", [(tv, y, SUAVE), (tv + 0.5, vy, None)])
+    for prop in ("sx", "sy"):
+        c.trilha(g, prop, escala)
+    for k, (texto, t) in enumerate(zip(linhas, t_linhas)):
+        tx = c.texto("texto", texto, 48, 120 + 78 * k, 52, TINTA, familia="Nunito", peso=800, op=0)
+        filhos.append(tx)
+        c.trilha(tx, "opacity", [(t - 0.01, 0, None), (t, 0, None), (t + 0.25, 100, None)])
+    return g
+
+
+def a2p1():
+    """Farol A2P1, parte de experiência, toda em animação: a porta do farol que só abre com a chave, a variável
+    (um lugar com nome), o recado no papelzinho, temChave com verdadeiro e falso, a pergunta (a chave sumiu: o jogo
+    guardou?) e a investigação com o Zappy."""
+    # 1. O personagem já anda; a porta do farol só abre com a chave; o jogo precisa lembrar.
+    c, t0, t1 = cena("A porta do farol", "O seu personagem já anda", "já pegou a chave.")
+    # "Já anda" e "pense na porta do farol" são ditos debaixo da capa: a cena abre com a porta.
+    t_porta = t0
+    t_so = p("ela só vai abrir para quem tiver a chave", 0)
+    t_lembrar = p("o jogo precisa lembrar", t_so)
+    titulo(c, [("A porta do ", False), ("farol", True)], t0 + 0.05, t_lembrar - 0.05)
+    titulo(c, [("O jogo precisa ", False), ("lembrar", True)], t_lembrar, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=150, y0=300, s=1.7)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    chave(painel, t0 + 0.1, t1)
+    painel.personagem(t0 + 0.1, t1, [(t0, *INICIO)])
+    porta = painel.ponto(404, 172)
+    anel(c, "A porta", *porta, 62, t_porta + 0.2, t_so)
+    k = painel.ponto(CHAVE[0] + 16, CHAVE[1] + 16)
+    anel(c, "A chave", *k, 50, t_so + 0.1, t1)
+    trilha(c, "Da chave à porta", k, ((k[0] + porta[0]) / 2, k[1] - 70), porta, t_so + 0.4, t1, n=8)
+    zappy_vivo(c, "pensando", 1010, 600, 260, t_lembrar, t1)
+    rotulo(c, "Já pegou", "Já pegou?", 1140, 470, t_lembrar + 0.3, t1, estilo="escuro")
+    salvar(c, "a-porta-do-farol")
+
+    # 2. A variável: um lugar com nome onde o jogo guarda uma informação.
+    c, t0, t1 = cena("A variável", "Para lembrar uma coisa", "guarda uma informação.")
+    t_var = p("o jogo usa uma variável", t0)
+    t_lugar = p("um lugar com nome", t_var)
+    t_guarda = p("onde o jogo guarda uma informação", t_lugar)
+    titulo(c, [("Para ", False), ("lembrar", True)], t0 + 0.05, t_var - 0.05)
+    titulo(c, [("Uma ", False), ("variável", True)], t_var, t1)
+    zappy_vivo(c, "pensando", 110, 470, 300, t0 + 0.1, t1)
+    valor_em(variavel(c, "Código · Variável", "nome", 760, 600, [], w=480, t0=t_lugar, t1=t1, cor_nome=TINTA),
+             760, 600, [(t_guarda + 0.2, "sim")], t1)
+    anotacao(c, "Nome", "Nome", (600, 455), t_lugar + 0.4, t1, lado="cima", dist=0, estilo="termo",
+             centro=(1080, 400))
+    anotacao(c, "Informação", "Informação", (860, 620), t_guarda + 0.4, t1, estilo="acao", centro=(1080, 860))
+    salvar(c, "a-variavel")
+
+    # 3. O recado no papelzinho (o meme do roteiro): o Zappy anota para não esquecer; a variável é igual.
+    c, t0, t1 = cena("O papelzinho", "Sabe quando você anota um recado", "olha de novo quando precisar.")
+    t_anota = p("anota um recado num papelzinho", t0)
+    t_esq = p("para não esquecer", t_anota)
+    t_como = p("A variável é como esse papelzinho", t_esq)
+    t_escreve = p("o jogo escreve ali", t_como)
+    t_olha = p("olha de novo quando precisar", t_escreve)
+    titulo(c, [("Um recado no ", False), ("papel", True)], t0 + 0.05, t_como - 0.05)
+    titulo(c, [("Como um ", False), ("papelzinho", True)], t_como, t1)
+    zappy_vivo(c, "pensando", 110, 470, 300, t0 + 0.1, t1)
+    # O papel vai para o lado e a variável chega ao lado dele: são a mesma ideia.
+    papelzinho(c, 560, 470, t_anota, t1, ["Não esquecer:", "A chave!"], [t_anota + 0.5, t_esq],
+               vai=(t_como, 430, 520, 0.68))
+    raios(c, "Recado", 780, 620, 250, t_esq + 0.3, t_como - 0.1)
+    seta(c, "É igual", (780, 640), (850, 640), t_como + 0.5, t1)
+    valor_em(variavel(c, "Código · Recado", "recado", 1060, 650, [], w=400, t0=t_como + 0.4, t1=t1, cor_nome=TINTA),
+             1060, 650, [(t_escreve + 0.1, "a chave!")], t1)
+    moldura(c, "Olha de novo", 850, 565, 1270, 735, t_olha + 0.1, t1)
+    salvar(c, "o-papelzinho")
+
+    # 4. temChave: o nome é uma pergunta; verdadeiro quer dizer sim e falso quer dizer não.
+    c, t0, t1 = cena("temChave", "No seu jogo, essa variável", "ou falso, que quer dizer não.")
+    t_chama = p("vai se chamar tem chave", t0)  # a transcrição separa o nome
+    t_perg = p("O nome é uma pergunta", t_chama)
+    t_verd = p("verdadeiro, que quer dizer sim", t_perg)
+    t_falso = p("ou falso, que quer dizer não", t_verd)
+    titulo(c, [("No seu ", False), ("jogo", True)], t0 + 0.05, t_chama - 0.05)
+    titulo(c, [("A variável ", False), ("temChave", True)], t_chama, t1)
+    # A caixa à esquerda; à direita, o personagem perguntando "tem chave?": com a chave na mão no verdadeiro (sim),
+    # sem ela no falso (não).
+    temchave(c, 520, 540, [(t_perg + 0.3, "?"), (t_verd, "verdadeiro"), (t_falso, "falso")], t_chama, t1, w=520)
+    icone(c, "Personagem", 900, 410, 320, "#FFFFFF", "#B9C6D9", "aventureiro", 240, t_perg, t1)
+    rotulo(c, "Tem chave", "Tem chave?", 1060, 316, t_perg + 0.3, t1, estilo="escuro", tam="g")
+    # "O personagem tem chave?": o anel no personagem; "a resposta fica guardada": o anel na caixa.
+    t_pers = p("o personagem tem chave", t_perg)
+    t_resp = p("A resposta fica guardada", t_pers)
+    anel(c, "O personagem", 1060, 570, 190, t_pers, t_resp - 0.1)
+    moldura(c, "A resposta", 250, 455, 790, 625, t_resp, t_verd - 0.05)
+    aid, pw, ph = c.imagem("chave-dourada")
+    img = {"id": nid(), "name": "chave-dourada", "tag": "image", "assetId": aid,
+           "attrs": {"x": "0", "y": "0", "width": str(pw), "height": str(ph)}, "text": "", "children": [],
+           "transform": {"x": 0, "y": 0, "rotation": 0, "sx": 1, "sy": 1, "opacity": 100}, "visible": True,
+           "locked": False}
+    na_mao = c.grupo("Chave na mão", 1110, 590, [img], op=0, s=110 / pw)
+    c.nos.append(na_mao)
+    c.mostra(na_mao, t_verd + 0.2, t_falso, pop=True)
+    selo(c, "Com chave", 1180, 430, t_verd + 0.3, t_falso, ok=True)
+    selo(c, "Sem chave", 1180, 430, t_falso + 0.2, t1, ok=False)
+    larg = largura_comum(c, ["Sim", "Não"], tam="g")
+    selo(c, "Sim", 470 - larg / 2 - 64, 860, t_verd + 0.2, t1, ok=True)
+    rotulo(c, "Sim", "Sim", 470, 860, t_verd + 0.1, t1, estilo="reacao", tam="g", largura=larg)
+    selo(c, "Não", 880 - larg / 2 - 64, 860, t_falso + 0.2, t1, ok=False)
+    rotulo(c, "Não", "Não", 880, 860, t_falso + 0.1, t1, estilo="termo", tam="g", largura=larg)
+    salvar(c, "temchave")
+
+    # 5. A pergunta (a fala do Dedé no kids): a chave sumiu do chão; o jogo guardou? Isso você vai testar.
+    c, t0, t1 = cena("A chave sumiu", "Mas, se a chave some do chão", "testar na experiência.", colar=True)
+    t_some = p("se a chave some do chão", t0)
+    t_guardou = p("o jogo guardou", t_some)
+    t_acha = p("O que você acha", t_guardou)
+    t_testar = p("Isso você vai testar", t_acha)
+    titulo(c, [("A chave ", False), ("sumiu", True)], t0 + 0.05, t_guardou - 0.05)
+    titulo(c, [("O jogo ", False), ("guardou", True), ("?", False)], t_guardou, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=130, y0=320, s=1.5)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    t_pega = t_some + 0.9
+    chave(painel, t0 + 0.1, t1, t_pega=t_pega)
+    painel.personagem(t0 + 0.1, t1, ate_a_chave(t0 + 0.3, t_pega))
+    temchave(c, 1050, 520, [(t_guardou + 0.3, "?")], t_guardou, t1, w=380)
+    rotulo(c, "Você acha", "O que você acha?", 1050, 760, t_acha, t_testar - 0.05, estilo="escuro")
+    rotulo(c, "Testar", "Você vai testar", 1050, 760, t_testar, t1, estilo="acao")
+    salvar(c, "a-chave-sumiu")
+
+    # 6. Agora você investiga: quando o jogo guarda e quando ele esquece; o Zappy mostra o que testar.
+    c, t0, t1 = cena("Investigue", "Agora você vai investigar", "repetir quando quiser.")
+    t_inv = p("investigar", t0)
+    t_guarda = p("quando o jogo guarda", t_inv)
+    t_esquece = p("e quando ele esquece", t_guarda)
+    t_zappy = p("te mostrando o que testar", t_esquece)
+    t_rep = p("você pode repetir", t_zappy)
+    titulo(c, [("Hora de ", False), ("investigar", True)], t0 + 0.05, t1)
+    zappy_vivo(c, "pensando", 100, 430, 320, t0 + 0.1, t_zappy + 0.25)
+    larg = largura_comum(c, ["Guarda", "Esquece"])
+    icone(c, "Guarda", 560, 520, 260, "#FFFFFF", "#B9C6D9", "chave-dourada", 170, t_guarda, t1)
+    selo(c, "Guarda", 800, 530, t_guarda + 0.3, t1, ok=True, r=38)
+    rotulo(c, "Guarda", "Guarda", 690, 860, t_guarda + 0.1, t1, estilo="reacao", largura=larg)
+    icone(c, "Esquece", 900, 520, 260, "#FFFFFF", "#B9C6D9", "chave-dourada", 170, t_esquece, t1)
+    rotulo(c, "Esquece?", "?", 1140, 530, t_esquece + 0.3, t1, estilo="escuro", tam="p")
+    rotulo(c, "Esquece", "Esquece", 1030, 860, t_esquece + 0.1, t1, estilo="termo", largura=larg)
+    # Entra por baixo do pensando, sem o pulinho: a troca de pose cruza, sem o Zappy sumir.
+    _, cabeca = zappy_vivo(c, "falando", 100, 430, 320, t_zappy - 0.1, t1,
+                           falas=[(t_zappy, t_rep - 0.1), (t_rep, t1 - 0.2)], pop=False)
+    balao_fala(c, "Testar", "Eu te mostro o que testar!", cabeca, t_zappy, t_rep - 0.05, tam=42, maxw=420)
+    balao_fala(c, "Repetir", "Pode repetir quando quiser!", cabeca, t_rep, t1, tam=42, maxw=420)
+    salvar(c, "investigue")
+
+
+def recorte(c, arq, x, y, escala, t0, t1, pop=True):
+    """Um recorte da gravação (o bloco de verdade) no cartão da cor do Estúdio, com o canto em (x, y). Devolve a
+    função que leva um ponto do recorte (px do vídeo, a partir do canto do recorte) para a cena."""
+    g, _ = c.bloco(arq, x, y, escala)
+    c.mostra(g, t0, t1, pop=pop)
+    return lambda px, py: (x + px * escala, y + py * escala)
+
+
+def moldura_no(c, nome, em, x0, y0, x1, y1, t0, t1=None, folga=8):
+    """A moldura amarela num pedaço do recorte (coordenadas do recorte, levadas pela função `em`)."""
+    a, b = em(x0, y0)
+    d, e = em(x1, y1)
+    return moldura(c, nome, a - folga, b - folga, d + folga, e + folga, t0, t1)
+
+
+def a2p2():
+    """Farol A2P2: a lembrança da experiência (a chave saía do chão), o evento e a área Quando acontecer, o sprite,
+    o que vai dentro do encontro, o Destruir o sprite e a chave que só sai desta partida."""
+    # 1. Lembra da experiência: ali, a chave saía do chão; agora no seu jogo.
+    c, t0, t1 = cena("Lembra da experiência", "Lembra da experiência da parte anterior", "fazer isso no seu jogo!")
+    t_sai = p("a chave saía do chão", t0)
+    t_agora = p("Agora a gente vai fazer isso", t_sai)
+    titulo(c, [("Lembra da ", False), ("experiência", True), ("?", False)], t0 + 0.05, t_agora - 0.05)
+    titulo(c, [("Agora no ", False), ("seu jogo", True)], t_agora, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=150, y0=300, s=1.7)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    t_pega = t_sai + 0.8
+    chave(painel, t0 + 0.1, t1, t_pega=t_pega)
+    painel.personagem(t0 + 0.1, t1, ate_a_chave(t0 + 0.3, t_pega))
+    rotulo(c, "Saiu do chão", "Saiu do chão!", 1110, 470, t_pega + 0.2, t1, estilo="reacao")
+    zappy_vivo(c, "celebrando", 1000, 600, 260, t_agora, t1)
+    salvar(c, "lembra-da-experiencia")
+
+    # 2. O encontro é um evento; os blocos de evento ficam na área Quando acontecer.
+    c, t0, t1 = cena("O evento", "Uma coisa que acontece no jogo", "chamada Quando acontecer.")
+    t_enc = p("como esse encontro", t0)
+    t_ev = p("se chama evento", t_enc)
+    t_area = p("Os blocos de evento ficam", t_ev)
+    t_qa = p("chamada Quando acontecer", t_area)
+    titulo(c, [("Algo que ", False), ("acontece", True)], t0 + 0.05, t_ev - 0.05)
+    titulo(c, [("Um ", False), ("evento", True)], t_ev, t_area - 0.05)
+    titulo(c, [("Uma área ", False), ("própria", True)], t_area, t1)
+    fim_jogo = t_area - 0.05
+    painel = Painel(c, t0 + 0.05, fim_jogo, x0=150, y0=300, s=1.7)
+    painel.cenario(t0 + 0.1, fim_jogo, sem=("chave",))
+    t_toca = t_enc + 1.0
+    chave(painel, t0 + 0.1, fim_jogo)
+    painel.personagem(t0 + 0.1, fim_jogo, ate_a_chave(t0 + 0.3, t_toca))
+    toque = painel.ponto(CHAVE[0] + 4, CHAVE[1] + 24)
+    raios(c, "O encontro", *toque, 70, t_toca, fim_jogo)
+    anotacao(c, "Evento", "Evento", toque, t_ev + 0.1, fim_jogo, estilo="acao", centro=(1120, 470))
+    em = recorte(c, "area-quando-acontecer", 300, 470, 1.6, t_area, t1)
+    moldura_no(c, "Quando acontecer", em, 0, 0, 410, 60, t_qa, t1)
+    rotulo(c, "Área", "Quando acontecer", 628, 860, t_qa + 0.2, t1, estilo="acao")
+    salvar(c, "o-evento")
+
+    # 3. Sprite é cada objeto do jogo que você pode programar.
+    c, t0, t1 = cena("Sprite", "Lembra? Sprite é cada objeto", "que você pode programar.")
+    titulo(c, [("Cada objeto é um ", False), ("sprite", True)], t0 + 0.05, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=150, y0=300, s=1.7)
+    painel.cenario(t0 + 0.1, t1)
+    painel.personagem(t0 + 0.1, t1, [(t0, *INICIO)])
+    for k, (x, y, r) in enumerate(((INICIO[0] + 32, INICIO[1] + 32, 75), (CHAVE[0] + 16, CHAVE[1] + 16, 52),
+                                   (404, 120, 120), (436, 284, 82))):
+        anel(c, f"Sprite {k + 1}", *painel.ponto(x, y), r, t0 + 0.4 + 0.45 * k, t1, pulsos=1)
+    salvar(c, "sprite")
+
+    # 4. Tudo o que vai dentro do encontro acontece quando o personagem encosta na chave.
+    c, t0, t1 = cena("Dentro do encontro", "Tudo o que você colocar dentro dele", "personagem encostar na chave.",
+                     atraso=0.7)
+    t_quando = p("vai acontecer quando", t0)
+    titulo(c, [("Dentro do ", False), ("encontro", True)], t0 + 0.05, t1)
+    em = recorte(c, "area-encontro", 110, 280, 1.25, t0 + 0.05, t1)
+    moldura_no(c, "Fazer", em, 92, 128, 744, 196, t0 + 0.4, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=800, y0=690, s=0.9)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    t_toca = t1 - 0.6
+    chave(painel, t0 + 0.1, t1)
+    painel.personagem(t0 + 0.1, t1, [(t0, *INICIO)] + ate_a_chave(t_quando, t_toca)[1:])
+    raios(c, "O encontro", *painel.ponto(CHAVE[0] + 4, CHAVE[1] + 24), 40, t_toca, t1)
+    a, b = em(420, 196)
+    seta(c, "Acontece", (a, b + 30), (a + 160, 690 - 24), t_quando, t1)
+    salvar(c, "dentro-do-encontro")
+
+    # 5. Destruir o sprite: tirar a chave da partida.
+    c, t0, t1 = cena("Destruir o sprite", "O bloco que faz isso se chama", "tirar a chave da partida.", atraso=1.1)
+    t_tirar = p("tirar a chave da partida", t0)
+    titulo(c, [("Destruir o ", False), ("sprite", True)], t0 + 0.05, t_tirar - 0.05)
+    titulo(c, [("Tirar da ", False), ("partida", True)], t_tirar, t1)
+    em = recorte(c, "area-destruir", 110, 280, 1.25, t0 + 0.05, t1)
+    moldura_no(c, "Destruir", em, 92, 136, 366, 204, t0 + 0.6, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=800, y0=690, s=0.9)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    chave(painel, t0 + 0.1, t1, t_pega=t_tirar + 0.3)
+    painel.personagem(t0 + 0.1, t1, [(t0, *NA_CHAVE)])
+    salvar(c, "destruir-o-sprite")
+
+    # 6. A chave some para sempre? Não: só sai desta partida.
+    c, t0, t1 = cena("Só desta partida", "A chave some para sempre", "ela só sai desta partida.")
+    t_nao = p("Não, ela só sai desta partida", t0)
+    titulo(c, [("Some para ", False), ("sempre", True), ("?", False)], t0 + 0.05, t_nao - 0.05)
+    titulo(c, [("Só desta ", False), ("partida", True)], t_nao, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=150, y0=300, s=1.7)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    painel.personagem(t0 + 0.1, t1, [(t0, *NA_CHAVE)])
+    cx, cy = painel.ponto(CHAVE[0] + 16, CHAVE[1] + 16)
+    r = 32 * painel.s * painel.amplia / 2 + 6
+    vaga = c.rect("Onde a chave estava", cx - r, cy - r, 2 * r, 2 * r, "none", rx=r, stroke=BRANCO, sw=6, op=0)
+    vaga["attrs"]["stroke-dasharray"] = "12 9"
+    c.nos.append(vaga)
+    c.mostra(vaga, t0 + 0.2, t1)
+    zappy_vivo(c, "pensando", 1010, 600, 260, t0 + 0.2, t_nao - 0.05)
+    rotulo(c, "Para sempre", "?", 1140, 470, t0 + 0.4, t_nao - 0.05, estilo="escuro", tam="g")
+    rotulo(c, "Desta partida", "Só desta partida", 1110, 560, t_nao + 0.1, t1, estilo="acao")
+    salvar(c, "so-desta-partida")
+
+
+def a2p3():
+    """Farol A2P3: a lembrança da experiência (pegar e guardar eram coisas diferentes), os dois passos de temChave,
+    o 0 que vira verdadeiro ou falso, o segundo passo no encontro e por que temChave não aparece no jogo."""
+    # 1. Lembra da experiência: a chave saía do chão sem o jogo guardar; pegar e guardar eram coisas diferentes.
+    # Começa depois do Expandir (4,5 s), que a criança vê acontecer na tela logo depois da capa.
+    c, t0, t1 = cena("Pegar e guardar", "a chave podia sair do chão", "a lembrar da chave!", desde=5.6)
+    t_dif = p("pegar e guardar eram coisas diferentes", t0)
+    t_seu = p("O seu jogo está assim agora", t_dif)
+    t_ensinar = p("Agora a gente vai ensinar", t_seu)
+    titulo(c, [("Lembra da ", False), ("experiência", True), ("?", False)], t0 + 0.05, t_dif - 0.05)
+    titulo(c, [("Pegar não é ", False), ("guardar", True)], t_dif, t_ensinar - 0.05)
+    titulo(c, [("Lembrar da ", False), ("chave", True)], t_ensinar, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=150, y0=300, s=1.4)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    t_pega = t0 + 1.6
+    chave(painel, t0 + 0.1, t1, t_pega=t_pega)
+    painel.personagem(t0 + 0.1, t1, ate_a_chave(t0 + 0.2, t_pega))
+    temchave(c, 1065, 420, [(t0 + 0.2, "falso")], t0 + 0.1, t1, w=380)
+    larg = largura_comum(c, ["Pegou", "Guardou"])
+    selo(c, "Pegou", 1065 - larg / 2 - 60, 680, t_dif + 0.1, t1, ok=True)
+    rotulo(c, "Pegou", "Pegou", 1065, 680, t_dif, t1, estilo="reacao", largura=larg)
+    selo(c, "Guardou", 1065 - larg / 2 - 60, 820, t_dif + 0.6, t1, ok=False)
+    rotulo(c, "Guardou", "Guardou", 1065, 820, t_dif + 0.5, t1, estilo="termo", largura=larg)
+    # "O seu jogo está assim agora": o jogo é o seu; "não guarda em lugar nenhum": a moldura no falso que ficou.
+    t_ng = p("mas o jogo não guarda", t_seu)
+    rotulo(c, "Seu jogo", "O seu jogo", 486, 950, t_seu, t1, estilo="escuro")
+    moldura(c, "Não guardou", 865, 336, 1265, 510, t_ng, t_ensinar - 0.05)
+    anel(c, "Lembrar", 1065, 442, 150, t_ensinar + 0.2, t1)
+    salvar(c, "pegar-e-guardar")
+
+    # 2. Dois passos: criar temChave começando em falso; o encontro guarda verdadeiro nela.
+    c, t0, t1 = cena("Dois passos", "São dois passos", "guardar verdadeiro nela.")
+    t_um = p("Primeiro, você cria", t0)
+    t_dois = p("Depois, faz o encontro", t_um)
+    t_verd = p("guardar verdadeiro nela", t_dois)
+    titulo(c, [("Dois ", False), ("passos", True)], t0 + 0.05, t1)
+    for k, (t, arq, y, rot) in enumerate(((t_um, "criar-temchave-falso", 380, "Começa em falso"),
+                                          (t_dois, "alterar-temchave", 680, "No encontro: verdadeiro"))):
+        selo_n = c.grupo(f"Passo {k + 1}", 170, y + 48, [
+            c.rect("degrau", -44, -38, 88, 88, AMARELO_DEGRAU, rx=44), c.rect("disco", -44, -44, 88, 88, AMARELO, rx=44),
+            c.texto("texto", str(k + 1), 0, 20, 56, TINTA, ancora="middle")])
+        c.nos.append(selo_n)
+        c.mostra(selo_n, t, t1, pop=True)
+        recorte(c, arq, 270, y, 1.45, t + 0.15, t1)
+        rotulo(c, f"Passo {k + 1}", rot, 640, y + 190, t + 0.5, t1, estilo="acao" if k else "termo")
+    trilha(c, "Um depois do outro", (170, 470), (130, 590), (170, 690), t_dois - 0.2, t1, n=6)
+    moldura(c, "Verdadeiro", 270 + 340 * 1.45 - 8, 680 - 8, 270 + 522 * 1.45 + 8, 680 + 70 * 1.45 + 8, t_verd, t1)
+    salvar(c, "dois-passos")
+
+    # 3. temChave não guarda número: o 0 vai ser trocado por verdadeiro ou falso.
+    c, t0, t1 = cena("Sem número", "Só que tem chave não guarda número", "esse 0 vai ser trocado.", atraso=0.7)
+    t_vf = p("ela guarda verdadeiro ou falso", t0)
+    t_troca = p("esse 0 vai ser trocado", t_vf)
+    titulo(c, [("Número ", False), ("não", True)], t0 + 0.05, t_vf - 0.05)
+    titulo(c, [("Verdadeiro ou ", False), ("falso", True)], t_vf, t1)
+    em = recorte(c, "criar-temchave-0", 150, 380, 1.9, t0 + 0.05, t1)
+    a, b = em(395, 32)
+    selo(c, "Zero", a, b - 100, t0 + 0.5, t1, ok=False)
+    moldura_no(c, "O zero", em, 362, 6, 430, 58, t_troca, t1)
+    larg = largura_comum(c, ["verdadeiro", "falso"], estilo="codigo")
+    for k, (texto, x) in enumerate((("verdadeiro", 420), ("falso", 820))):
+        rotulo(c, f"Código · {texto}", texto, x, 760, t_vf + 0.3 + 0.4 * k, t1, estilo="codigo", largura=larg)
+        selo(c, f"Pode {texto}", x + larg / 2 + 10, 700, t_vf + 0.5 + 0.4 * k, t1, ok=True, r=34)
+    salvar(c, "sem-numero")
+
+    # 4. O segundo passo: no encontro, o jogo guarda verdadeiro em temChave; o bloco vai logo abaixo de Destruir.
+    c, t0, t1 = cena("Segundo passo", "Agora o segundo passo", "logo abaixo de Destruir o sprite.")
+    t_enc = p("Quando o personagem encostar na chave", t0)
+    t_guarda = p("o jogo precisa guardar verdadeiro", t_enc)
+    t_bloco = p("o próximo bloco vai dentro do encontro", t_guarda)
+    t_abaixo = p("logo abaixo de Destruir o sprite", t_bloco)
+    titulo(c, [("Segundo ", False), ("passo", True)], t0 + 0.05, t_bloco - 0.05)
+    titulo(c, [("Dentro do ", False), ("encontro", True)], t_bloco, t1)
+    fim_jogo = t_bloco - 0.05
+    painel = Painel(c, t0 + 0.05, fim_jogo, x0=150, y0=300, s=1.4)
+    painel.cenario(t0 + 0.1, fim_jogo, sem=("chave",))
+    t_pega = t_enc + 1.4
+    chave(painel, t0 + 0.1, fim_jogo, t_pega=t_pega)
+    painel.personagem(t0 + 0.1, fim_jogo, ate_a_chave(t_enc, t_pega))
+    temchave(c, 1065, 520, [(t0 + 0.2, "falso"), (t_guarda + 0.4, "verdadeiro")], t0 + 0.1, fim_jogo, w=390)
+    em = recorte(c, "area-destruir", 110, 290, 1.3, t_bloco, t1)
+    moldura_no(c, "Destruir", em, 94, 132, 370, 200, t_bloco + 0.3, t_abaixo - 0.05)
+    moldura_no(c, "Logo abaixo", em, 94, 204, 744, 250, t_abaixo, t1)
+    a, b = em(560, 228)
+    anotacao(c, "Aqui", "Aqui", (a, b), t_abaixo + 0.2, t1, estilo="acao", centro=(a + 60, b + 190))
+    salvar(c, "segundo-passo")
+
+    # 5. Como eu vejo se o jogo guardou? temChave não aparece na tela; quem usa é a porta do farol, na próxima aula.
+    c, t0, t1 = cena("Não aparece", "Como eu vejo se o jogo guardou", "na próxima aula.")
+    t_nao = p("você não vê tem chave", t0)
+    t_porta = p("é a porta do farol", t_nao)
+    t_prox = p("na próxima aula", t_porta)
+    titulo(c, [("Como eu ", False), ("vejo", True), ("?", False)], t0 + 0.05, t_nao - 0.05)
+    titulo(c, [("Não aparece na ", False), ("tela", True)], t_nao, t_porta - 0.05)
+    titulo(c, [("Quem usa é a ", False), ("porta", True)], t_porta, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=150, y0=300, s=1.4)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    painel.personagem(t0 + 0.1, t1, [(t0, *NA_CHAVE)])
+    temchave(c, 1065, 470, [(t0 + 0.3, "verdadeiro")], t0 + 0.2, t1, w=390)
+    rotulo(c, "Fora do jogo", "Fora da tela", 1065, 690, t_nao + 0.2, t_porta - 0.05, estilo="escuro")
+    t_tela = p("ela não aparece na tela", t_nao)
+    selo(c, "Não aparece", *painel.ponto(240, 180), t_tela, t_porta - 0.05, ok=False, r=56)
+    porta = painel.ponto(404, 172)
+    anel(c, "A porta", *porta, 54, t_porta + 0.1, t1)
+    seta(c, "Para a porta", (1065 - 205, 520), (porta[0] + 70, porta[1]), t_porta + 0.3, t1)
+    rotulo(c, "Próxima aula", "Na próxima aula", 1065, 690, t_prox, t1, estilo="acao")
+    salvar(c, "nao-aparece")
+
+
+def aviso_jogo(painel, mensagens, t1):
+    """A faixa do aviso no alto do jogo, com as mensagens trocando [(t, texto), ...], em letra que se lê no vídeo
+    (30 px ou mais: na escala do jogo ela sairia com 22 px). Devolve a caixa da faixa (x0, y0, x1, y1)."""
+    c = painel.c
+    tam = max(30, round(13 * painel.s))
+    x, y = painel.ponto(8, 8)
+    w, h = 464 * painel.s, max(28 * painel.s, tam * 1.6)
+    faixa = c.rect("Aviso · faixa", x, y, w, h, "#143d35", rx=6 * painel.s, op=0)
+    c.nos.append(faixa)
+    c.mostra(faixa, mensagens[0][0], t1)
+    for k, (t, texto) in enumerate(mensagens):
+        fim = mensagens[k + 1][0] if k + 1 < len(mensagens) else t1
+        no = c.texto(f"Aviso · {k + 1}", texto, x + 14, y + h / 2 + tam * 0.36, tam, BRANCO, familia="Nunito", op=0)
+        c.nos.append(no)
+        c.mostra(no, t, fim)
+    return x, y, x + w, y + h
+
+
+def a2p4():
+    """Farol A2P4: a lembrança da experiência (o aviso mudava quando o personagem pegava a chave), onde vai o bloco
+    novo, a variável aviso e a mensagem no alto do jogo, o número que vira texto e a surpresa da próxima aula."""
+    # 1. Lembra da experiência: quando o personagem pegava a chave, o aviso mudava.
+    c, t0, t1 = cena("O aviso mudava", "Lembra da experiência da primeira parte", "do seu jogo mudar também!")
+    t_pegava = p("Quando o personagem pegava a chave", t0)
+    t_mudava = p("o aviso mudava", t_pegava)
+    t_agora = p("Agora a gente vai fazer o aviso", t_mudava)
+    titulo(c, [("Lembra da ", False), ("experiência", True), ("?", False)], t0 + 0.05, t_agora - 0.05)
+    titulo(c, [("Agora no ", False), ("seu jogo", True)], t_agora, t1)
+    painel = Painel(c, t0 + 0.05, t1, x0=150, y0=300, s=1.7)
+    painel.cenario(t0 + 0.1, t1, sem=("chave",))
+    t_pega = max(t_pegava + 1.2, t0 + 1.4)
+    chave(painel, t0 + 0.1, t1, t_pega=t_pega)
+    painel.personagem(t0 + 0.1, t1, ate_a_chave(t0 + 0.2, t_pega))
+    x0, y0, x1, y1 = aviso_jogo(painel, [(t0 + 0.1, AVISO_1), (t_pega + 0.1, AVISO_2)], t1)
+    moldura(c, "O aviso", x0 - 8, y0 - 8, x1 + 8, y1 + 8, t_mudava, t1)
+    zappy_vivo(c, "celebrando", 1000, 600, 260, t_agora, t1)
+    salvar(c, "o-aviso-mudava")
+
+    # 2. O aviso muda no encontro: o bloco novo vai dentro dele, logo abaixo do bloco de temChave.
+    c, t0, t1 = cena("Logo abaixo", "O aviso tem que mudar no encontro", "logo abaixo do bloco de tem chave.")
+    t_bloco = p("o próximo bloco vai dentro do encontro", t0)
+    t_abaixo = p("logo abaixo do bloco de tem chave", t_bloco)
+    titulo(c, [("No ", False), ("encontro", True)], t0 + 0.05, t1)
+    em = recorte(c, "area-temchave", 110, 280, 1.25, t0 + 0.05, t1)
+    moldura_no(c, "O encontro", em, 26, 64, 740, 310, t0 + 0.4, t_bloco - 0.05)
+    moldura_no(c, "temChave", em, 94, 204, 604, 272, t_bloco, t_abaixo - 0.05)
+    moldura_no(c, "Logo abaixo", em, 94, 272, 740, 308, t_abaixo, t1)
+    a, b = em(560, 308)
+    anotacao(c, "Aqui", "Aqui", (a, b), t_abaixo + 0.2, t1, estilo="acao", centro=(a + 60, b + 170))
+    salvar(c, "logo-abaixo")
+
+    # 3. A variável aviso guarda a mensagem que aparece no alto do jogo.
+    c, t0, t1 = cena("A variável aviso", "A variável aviso guarda a mensagem", "no alto do jogo.")
+    t_alto = p("que aparece no alto do jogo", t0)
+    titulo(c, [("A variável ", False), ("aviso", True)], t0 + 0.05, t1)
+    # O jogo com o aviso no alto; a etiqueta "aviso" (o nome da variável) aponta para a mensagem.
+    painel = Painel(c, t0 + 0.05, t1, x0=150, y0=330, s=1.7)
+    painel.cenario(t0 + 0.1, t1)
+    painel.personagem(t0 + 0.1, t1, [(t0, *INICIO)])
+    x0, y0, x1, y1 = aviso_jogo(painel, [(t0 + 0.1, AVISO_1 + ".")], t1)
+    anotacao(c, "Código · aviso", "aviso", ((x0 + x1) / 2 + 200, y1), t0 + 0.4, t1, estilo="codigo", tam="g",
+             centro=(1110, 560))
+    moldura(c, "No alto", x0 - 8, y0 - 8, x1 + 8, y1 + 8, t_alto, t1)
+    salvar(c, "a-variavel-aviso")
+
+    # 4. O aviso guarda uma mensagem, que é um texto: o número sai e entra o bloco de texto.
+    c, t0, t1 = cena("Um texto", "Mas o aviso guarda uma mensagem", "por um bloco de texto.")
+    t_texto = p("que é um texto", t0)
+    t_troca = p("trocado por um bloco de texto", t_texto)
+    titulo(c, [("Uma mensagem é ", False), ("texto", True)], t0 + 0.05, t1)
+    em1 = recorte(c, "alterar-aviso-1", 140, 380, 2.2, t0 + 0.05, t1)
+    a, b = em1(315, 28)
+    selo(c, "Número", a, b - 100, t_texto, t1, ok=False)
+    em2 = recorte(c, "alterar-aviso-texto", 140, 660, 2.2, t_troca, t1)
+    moldura_no(c, "Texto", em2, 288, 4, 428, 52, t_troca + 0.4, t1)
+    a, b = em2(358, 28)
+    selo(c, "Texto", a + 190, b, t_troca + 0.5, t1, ok=True)
+    salvar(c, "um-texto")
+
+    # 5. A surpresa: está quase aqui; na próxima aula você descobre o que é.
+    c, t0, t1 = cena("A surpresa", "E lembra da surpresa", "descobrir o que é.", atraso=0.5)
+    t_quase = p("Ela está quase aqui", t0)
+    t_prox = p("Na próxima aula você vai descobrir", t_quase)
+    titulo(c, [("Lembra da ", False), ("surpresa", True), ("?", False)], t0 + 0.05, t_quase - 0.05)
+    titulo(c, [("Está quase ", False), ("aqui", True)], t_quase, t_prox - 0.05)
+    titulo(c, [("Na próxima ", False), ("aula", True)], t_prox, t1)
+    zappy_vivo(c, "celebrando", 140, 460, 320, t0 + 0.1, t1)
+    caixa_surpresa(c, 760, 900, t0 + 0.2, t1, chacoalha=[t_quase + 0.2, t_quase + 1.2], abre=t_prox + 0.4)
+    salvar(c, "a-surpresa")
+
+
+PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (1, 5): a1p5, (1, 6): a1p6, (2, 1): a2p1, (2, 2): a2p2, (2, 3): a2p3, (2, 4): a2p4}
 PARTES[(AULA, PARTE)]()
