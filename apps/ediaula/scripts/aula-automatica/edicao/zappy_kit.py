@@ -6,7 +6,7 @@ As artes ficam em artes/zappy/ (cópias de sistema-zero/art/edisvg: derived/zapp
 sources/celebrando, pensando, alivio). Cada pose entra no arquivo da cena uma vez, como prancheta, e a cena põe um
 nó que é instância dela, tocando a animação da pose em loop, no compasso da cena.
 
-- falando: voa, bate as asas e pisca (o braço fica parado: ver `leve`); a boca mexe só nos trechos de fala (falas=[(ini, fim), ...]) e fica
+- falando: voa, tremula as asas e pisca (o braço fica parado e as asas batem pouco: ver `leve` e ASAS); a boca mexe só nos trechos de fala (falas=[(ini, fim), ...]) e fica
   fechada no resto. São duas animações da mesma prancheta, "voar falando" e "voar calado", com o mesmo voo; a cena
   troca uma pela outra na hora da fala, sem pulo.
 - celebrando, pensando, alivio: a animação da pose em loop.
@@ -29,6 +29,8 @@ LADO = 500
 CORPO = (110, 65, 390, 445)
 CABECA = {"falando": (345, 205), "celebrando": (345, 205), "pensando": (345, 205), "alivio": (345, 205)}
 _VOO = "Voar e acenar"
+# O giro das asas no "falando", em fração do original (ver registrar).
+ASAS = 0.33
 
 
 def _fonte(pose):
@@ -103,8 +105,19 @@ def registrar(c, pose):
         aid = f"animation-zappy-{pose}-{uuid.uuid5(uuid.NAMESPACE_URL, nome)}"
         fator = FPS / base["fps"]
         total = round(base["frames"] * fator)
+        # Sem a deformação, o braço parado também não gira: o giro do aceno (0 a 90 graus) sozinho, sem o traço
+        # dobrando junto, parecia o ombro deslocando para cima e para baixo (Helena, 29/11/2026, na capa do Farol).
         tracks = [dict(copy.deepcopy(t), id=f"track-{uuid.uuid4()}", keys=_quadros(copy.deepcopy(t["keys"]), fator))
-                  for t in base["tracks"] if existe(t)]
+                  for t in base["tracks"] if existe(t) and leve(t)]
+        # As asas ficam atrás dos ombros e batem 35 graus, rápido: pequeno na cena, o ombro parecia subir e descer
+        # (mesma conversa). No "falando" elas só tremulam, com um terço do giro, em volta do mesmo meio.
+        if pose == "falando":
+            for t in tracks:
+                if nomes.get(t["targetId"], "").startswith("Asa") and t.get("property") == "rotation":
+                    vals = [k["value"] for k in t["keys"]]
+                    meio = (max(vals) + min(vals)) / 2
+                    for k in t["keys"]:
+                        k["value"] = round(meio + (k["value"] - meio) * ASAS, 2)
         tracks += [t for t in extra_tracks if existe(t)]
         c.anims_extra.append({"id": aid, "name": f"Zappy · {nome}", "fps": FPS, "frames": total, "mode": "loop",
                               "tracks": tracks})

@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { duckGain, spotlightSpans } from "../src/shared/audio.ts";
 import { buildAudioPlan } from "../src/shared/export/audioPlan.ts";
-import { gainAt, gainDbAt, gainExpr, gainSlice, upsertGain } from "../src/shared/gain.ts";
+import {
+  fadeGainAt,
+  gainAt,
+  gainDbAt,
+  gainExpr,
+  gainSlice,
+  upsertGain,
+} from "../src/shared/gain.ts";
 import { piece } from "../src/shared/pieces.ts";
 import { setClipSpeed } from "../src/shared/timeline.ts";
 import { exprFn } from "../src/shared/transitions.ts";
@@ -140,4 +147,14 @@ test("a long envelope is a balanced sum of ramps, and a piece gets only its stre
   // Past the last point, and before the first, the slice keeps the level.
   assert.deepEqual(gainSlice(many, 200, 210), [many[499]]);
   assert.equal(gainSlice(many, -5, -1)[0], many[0]);
+});
+
+test("the preview follows the clip's own sound fades, like the export", () => {
+  const music = { start: 10, duration: 30, fadeIn: 1, fadeOut: 3 };
+  assert.equal(fadeGainAt(music, 10), 0);
+  assert.equal(fadeGainAt(music, 10.5), 0.5);
+  assert.equal(fadeGainAt(music, 20), 1);
+  assert.equal(fadeGainAt(music, 38.5), 0.5);
+  assert.equal(fadeGainAt(music, 40), 0);
+  assert.equal(fadeGainAt({ start: 0, duration: 5 }, 4.99), 1);
 });

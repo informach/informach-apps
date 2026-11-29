@@ -60,6 +60,10 @@ def cena(nome, comeco, final, colar=False, desde=0.0, atraso=0.0):
     # Menos de 1,5 s de tela entre duas cenas vira uma piscada: a cena começa onde a anterior acaba.
     if fim_anterior and (colar or 0 < t0 - fim_anterior < 1.5):
         t0 = fim_anterior
+    # Do mesmo jeito, a primeira cena que começa logo depois da capa encosta nela (Farol A4P2, 29/11/2026: a cena
+    # em 3,07 s deixava 67 ms de tela piscando entre a capa e a cena).
+    elif not fim_anterior and 0 < t0 - FIM_DA_CAPA < 1.5:
+        t0 = FIM_DA_CAPA
     fim_anterior = t1
     CENA_ATUAL[0] = Cena(f"Conceito · {nome}", t0, t1, BASE, BLOCOS, SAIDA, fundo=FUNDO)
     return CENA_ATUAL[0], t0, t1
@@ -1862,7 +1866,122 @@ def a3p7():
     salvar(c, "onde-nao")
 
 
-PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (1, 5): a1p5, (1, 6): a1p6, (2, 1): a2p1, (2, 2): a2p2, (2, 3): a2p3, (2, 4): a2p4,
+# ── Aula 4 (certificado) ───────────────────────────────────────────────────────────────────────────────────
+# O jogo da demonstração (gravado na conta de ensaio do Dia 3): a noite na ilha, o pirata, a chave de estrela embaixo,
+# o farol de pedra e o barco pirata; os avisos são os que a criança escreveu na Aula 3.
+DEMO = {"fundo": "noite-na-ilha", "personagem": "pirata", "chave": "chave-de-estrela", "farol": "farol-de-pedra",
+        "barco": "barco-pirata"}
+CHAVE_DEMO = (160, 250)
+NA_CHAVE_DEMO = (144, 222)
+
+
+def anda_figura(painel, arq, t0, t1, caminho, nome="Personagem"):
+    """Como Painel.personagem, com outra arte: visível de t0 a t1, andando pelos pontos [(t, x, y), ...] do jogo,
+    com um pulinho a cada passo."""
+    c, w = painel.c, 64
+    g = painel.figura(nome, arq, caminho[0][1], caminho[0][2], w, None, None)
+    lado = w * painel.s * painel.amplia
+    chx, chy = [], []
+    for k, (t, px, py) in enumerate(caminho):
+        cx, cy = painel.ponto(px + w / 2, py + w / 2)
+        chx.append((t, cx - lado / 2, None))
+        chy.append((t, cy - lado / 2, None))
+        if k + 1 < len(caminho):
+            t2, qx, qy = caminho[k + 1]
+            if (qx, qy) != (px, py):
+                _, cy2 = painel.ponto(qx + w / 2, qy + w / 2)
+                passos = max(1, int((t2 - t) / 0.25))
+                for j in range(1, passos):
+                    u = j / passos
+                    chy.append((t + (t2 - t) * u, cy + (cy2 - cy) * u - lado / 2 - (8 if j % 2 else 0), None))
+    c.trilha(g, "x", chx)
+    c.trilha(g, "y", chy)
+    c.mostra(g, t0, t1)
+    return g
+
+
+def a4p2():
+    """Farol A4P2, o fim do curso: o jogo da demonstração do jeito que a criança escolheu, jogado na fala (o
+    personagem anda, pega a chave e a memória vira verdadeiro, o farol acende e o barco chega), as três regras que ela
+    programou numa coluna e, no "quem montou foi você", o Zappy comemorando."""
+    c, t0, t1 = cena("O seu jogo", "Olha só o seu jogo", "Parabéns!")
+    t_jeito = p("do jeito que você escolheu", t0)
+    t_prog = p("E olha o que você programou", t_jeito)
+    t_anda = p("o personagem que anda", t_prog)
+    t_mem = p("a memória da chave", t_anda)
+    t_farol = p("e o farol que só acende com a chave", t_mem)
+    t_regras = p("São essas regras", t_farol)
+    t_voce = p("e quem montou foi você", t_regras)
+    t_parab = p("Parabéns", t_voce)
+    titulo(c, [("O seu ", False), ("jogo", True)], t0 + 0.05, t_prog - 0.05)
+    titulo(c, [("O que você ", False), ("programou", True)], t_prog, t_regras - 0.05)
+    titulo(c, [("As suas ", False), ("regras", True)], t_regras, t_voce - 0.05)
+    titulo(c, [("Foi ", False), ("você", True), ("!", False)], t_voce, t_parab - 0.05)
+    titulo(c, [("Parabéns", True), ("!", False)], t_parab, t1)
+
+    # O jogo, grande à esquerda, com as artes que a criança escolheu.
+    s_, x0, y0 = 1.5, 110, 300
+    painel, figs = painel_versao(c, t0 + 0.05, t1, x0, y0, s_, fundo=DEMO["fundo"], personagem=DEMO["personagem"],
+                                 farol=f"{DEMO['farol']}-apagado", barco=DEMO["barco"], chave_arte=DEMO["chave"])
+    # painel_versao põe a chave e o personagem nos lugares de sempre: no jogo da demonstração a chave está embaixo, e o
+    # personagem anda. Os dois saem dali e entram aqui.
+    for nome in ("Chave", "Personagem"):
+        c.nos.remove(figs[nome])
+        c.trilhas = [t for t in c.trilhas if t["targetId"] != figs[nome]["id"]]
+    # "do jeito que você escolheu": um anel em cada escolha, uma de cada vez.
+    escolhas = [("Personagem", (INICIO[0] + 32, INICIO[1] + 32), 62), ("Chave", (CHAVE_DEMO[0] + 16, CHAVE_DEMO[1] + 16), 40),
+                ("Farol", (404, 116), 92), ("Barco", (436, 284), 64)]
+    for k, (nome, (gx, gy), r) in enumerate(escolhas):
+        ta = t_jeito + 0.1 + 0.35 * k
+        anel(c, f"Escolha · {nome}", *painel.ponto(gx, gy), r, ta, min(ta + 1.2, t_prog - 0.05), pulsos=1)
+
+    # O jogo jogado: anda até a chave, pega (a memória vira verdadeiro), vai até a porta, o farol acende, o barco vem.
+    chega_chave = max(t_anda + 1.6, t_mem - 0.1)
+    t_pega = chega_chave
+    t_porta = max(t_farol + 1.4, t_pega + 1.8)
+    meio = t_anda + (chega_chave - t_anda) * 0.55
+    caminho = ([(t0, *INICIO), (t_anda, *INICIO)] + anda(t_anda, meio, INICIO, (128, 141))[1:]
+               + anda(meio, chega_chave, (128, 141), NA_CHAVE_DEMO)[1:]
+               + [(t_farol - 0.6, *NA_CHAVE_DEMO)] + anda(t_farol - 0.6, t_farol + 0.2, NA_CHAVE_DEMO, (150, 150))[1:]
+               + anda(t_farol + 0.2, t_porta, (150, 150), NA_PORTA)[1:])
+    anda_figura(painel, DEMO["personagem"], t0 + 0.1, t1, caminho)
+    k_ = painel.figura("Chave", DEMO["chave"], *CHAVE_DEMO, 32, None, None)
+    e = k_["transform"]["sx"]
+    kx, ky = k_["transform"]["x"], k_["transform"]["y"]
+    c.trilha(k_, "opacity", [(t0 + 0.09, 0, None), (t0 + 0.1, 0, None), (t0 + 0.38, 100, None), (t_pega + 0.1, 100, None),
+                             (t_pega + 0.4, 0, None)])
+    for prop, a, b in (("sx", e, 1.6 * e), ("sy", e, 1.6 * e), ("y", ky, ky - 70)):
+        c.trilha(k_, prop, [(t_pega, a, SUAVE), (t_pega + 0.4, b, None)])
+    raios(c, "Pegou", *painel.ponto(CHAVE_DEMO[0] + 16, CHAVE_DEMO[1] + 16), 54, t_pega, t_pega + 1.6)
+    # O farol de pedra aceso por cima do apagado na chegada à porta, e o barco vindo.
+    aceso = painel.figura("Farol aceso", f"{DEMO['farol']}-aceso", 328, 40, 152, None, None)
+    c.trilha(aceso, "opacity", [(t_porta - 0.01, 0, None), (t_porta, 100, None), (t1 - 0.28, 100, None), (t1, 0, None)])
+    raios(c, "Acendeu", *painel.ponto(404, 70), 70, t_porta, min(t1, t_porta + 2.0))
+    barco = figs["Barco"]
+    bx, by = barco["transform"]["x"], barco["transform"]["y"]
+    c.trilha(barco, "x", [(t_porta + 0.4, bx, SUAVE), (t_porta + 2.6, bx + (318 - 392) * s_, None)])
+    c.trilha(barco, "y", [(t_porta + 0.4, by, SUAVE), (t_porta + 2.6, by + (246 - 240) * s_, None)])
+    faixa_aviso(c, "Jogo", x0 + 8 * s_, y0 + 8 * s_, 464 * s_, [(t0 + 0.1, "Ache a chave da ilha!"),
+                                                                 (t_pega, "Chave na mão! Siga até o farol."),
+                                                                 (t_porta, "Luz acesa! Lá vem o barco!")],
+                t1, h=62, tam=30)
+
+    # As três regras, uma por linha na coluna da direita, cada uma na palavra dela.
+    fim_regras = t_voce - 0.05
+    tecla(c, "Anda", 880, 320, 110, True, t_anda, fim_regras)
+    temchave(c, 1090, 610, [(t_mem + 0.3, "falso"), (t_pega, "verdadeiro")], t_mem, fim_regras, w=390)
+    figura_solta(c, "Regra · farol aceso", f"{DEMO['farol']}-aceso", 935, 830, 210, t_farol, fim_regras)
+    larg = largura_comum(c, ["Anda", "Acende"])
+    rotulo(c, "Anda", "Anda", 1150, 375, t_anda + 0.2, fim_regras, estilo="acao", largura=larg)
+    rotulo(c, "Acende", "Acende", 1150, 830, t_farol + 0.2, fim_regras, estilo="reacao", largura=larg)
+    moldura(c, "As regras", 856, 292, 1304, 950, t_regras + 0.1, fim_regras)
+    # Foi você: o Zappy comemora no lugar das regras, com raios, até o "Parabéns".
+    zappy_vivo(c, "celebrando", 920, 400, 360, t_voce, t1)
+    raios(c, "Foi você", 1052, 580, 170, t_voce + 0.2, t1, n=14, comp=34)
+    salvar(c, "o-seu-jogo")
+
+
+PARTES = {(4, 2): a4p2, (1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (1, 5): a1p5, (1, 6): a1p6, (2, 1): a2p1, (2, 2): a2p2, (2, 3): a2p3, (2, 4): a2p4,
           (3, 1): a3p1, (3, 2): a3p2, (3, 3): a3p3, (3, 4): a3p4, (3, 5): a3p5, (3, 6): a3p6,
           (3, 7): a3p7, (3, 8): a3p8}
 PARTES[(AULA, PARTE)]()

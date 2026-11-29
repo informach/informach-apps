@@ -104,3 +104,21 @@ export function upsertGain(
   const rest = (points ?? []).filter((p) => Math.abs(p.t - t) > 0.04);
   return sorted([...rest, { t, db: clampDb(db) }]).slice(0, GAIN_LIMIT);
 }
+
+/**
+ * Linear factor of the clip's own sound fades (clip.fadeIn / clip.fadeOut, seconds) at timeline
+ * second `t`: 0 to 1 over the fade in, 1 to 0 over the fade out, like the export's afade (tri).
+ * The preview multiplies the clip's gain by it; without it the music cut short at the end of the
+ * lesson in the preview while the exported video faded it out (Farol, 29/11/2026).
+ */
+export function fadeGainAt(
+  clip: Pick<Clip, "start" | "duration" | "fadeIn" | "fadeOut">,
+  t: number,
+): number {
+  const from = t - clip.start;
+  const left = clip.duration - from;
+  let g = 1;
+  if (clip.fadeIn && clip.fadeIn > 0) g = Math.min(g, from / clip.fadeIn);
+  if (clip.fadeOut && clip.fadeOut > 0) g = Math.min(g, left / clip.fadeOut);
+  return Math.max(0, Math.min(1, g));
+}
