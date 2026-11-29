@@ -134,6 +134,8 @@ python -X utf8 $S/preparar-pastas.py moedas 1
 
 ## 5. Gravar a tela
 
+**A primeira coisa: os blocos do Estúdio organizados.** Nenhuma parte é gravada com as áreas do Estúdio umas por cima das outras (Helena, 29/11/2026: "Tem que organizar os blocos antes de começar a gravar. É a primeira coisa."). O plano faz isso sozinho: logo depois de `[expandir estúdio]`, espera o Estúdio expandido abrir (`esperar "Sistema Zero Studio" aparecer`) e roda `[organizar blocos]`, que a página executa sem a mão (`withOrganizedStudio` em `src/shared/screenActions.ts`). Organizar no mesmo instante da expansão não fazia nada (a página pula o passo enquanto o Estúdio expandido abre), e no Estúdio do tamanho da aula o menu da área de trabalho não abre. Antes de editar, confira um quadro da tela logo depois de o Estúdio expandir: Ao iniciar, Quando acontecer e Enquanto estiver rodando lado a lado, sem bloco encavalado. Se o roteiro da parte não expande o Estúdio mas mostra os blocos, ponha `[organizar blocos]` no começo do "Na tela".
+
 ```bash
 $S/gravar-aula.sh moedas 1 1 2 3 4 5 6 7 8   # em segundo plano; leva mais ou menos o tempo das vozes, mais o ensaio
 ```

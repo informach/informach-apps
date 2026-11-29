@@ -55,6 +55,30 @@ export function screenActions(text: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * The Estúdio of the recording starts with its blocks organized: right after "expandir estúdio",
+ * the recorder waits for the expanded Estúdio (its header "Sistema Zero Studio", which the
+ * lesson-size one does not have) and runs "organizar blocos" (the page does it, no hand). The
+ * project of a part can arrive with the areas one over the other (Moedas A1P4, 29/11/2026: Ao
+ * iniciar, Quando acontecer and Enquanto estiver rodando overlapping), and the take never goes on
+ * like that ("Tem que organizar os blocos antes de começar a gravar. É a primeira coisa.").
+ * Organizing at once after expanding did nothing (the page skips it while the expanded Estúdio is
+ * still mounting), and in the lesson-size Estúdio the workspace menu does not open.
+ */
+export const ORGANIZE_BLOCKS = "organizar blocos";
+export const WAIT_FOR_STUDIO = 'esperar "Sistema Zero Studio" aparecer';
+
+export function withOrganizedStudio(actions: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const [k, text] of actions.entries()) {
+    out.push(text);
+    const next = actions[k + 1]?.toLowerCase();
+    if (/^expandir est[uú]dio$/i.test(text) && next !== ORGANIZE_BLOCKS && next !== WAIT_FOR_STUDIO.toLowerCase())
+      out.push(WAIT_FOR_STUDIO, ORGANIZE_BLOCKS);
+  }
+  return out;
+}
+
 const Q = String.raw`["“]([^"”]+)["”]`;
 /** " por 2 s", " por 1,5 segundo": how long a "segurar" holds, at the end of its bracket. */
 const FOR = String.raw`(?:\s+por\s+(\d+(?:[.,]\d+)?)\s*(?:s|seg|segundos?))?`;
@@ -236,7 +260,7 @@ export function planFromScript(
     if (item.kind !== "screen") continue;
     const pieces = item.cues?.length ? item.cues.map((c) => c.text) : [item.text];
     for (const [k, piece] of pieces.entries()) {
-      const actions = screenActions(piece);
+      const actions = withOrganizedStudio(screenActions(piece));
       const time = times.find((t) => t.item === index && (t.cue ?? 0) === k);
       if (time?.said === undefined || time.said >= duration) {
         unsaid += actions.length;

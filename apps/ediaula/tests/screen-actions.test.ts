@@ -9,8 +9,11 @@ import {
   followGap,
   heldFor,
   KEY_RELEASE_GAP,
+  ORGANIZE_BLOCKS,
   planFromScript,
   screenActions,
+  WAIT_FOR_STUDIO,
+  withOrganizedStudio,
 } from "../src/shared/screenActions.ts";
 
 /** O plano da gravação guiada escrito no roteiro: as ações entre colchetes do "Na tela". */
@@ -298,4 +301,32 @@ test("o bloco Se ouvido como a letra c ainda é a citação", () => {
   }));
   assert.deepEqual(findPhrase(voz, "Continue no Se")?.start, 0);
   assert.equal(findPhrase(voz, "Continue na sala"), null);
+});
+
+test("o Estúdio expandido é organizado assim que abre, antes de qualquer outro gesto", () => {
+  assert.deepEqual(withOrganizedStudio(["expandir estúdio", "rodar de novo"]), [
+    "expandir estúdio",
+    WAIT_FOR_STUDIO,
+    ORGANIZE_BLOCKS,
+    "rodar de novo",
+  ]);
+  // Já organizado no roteiro: não repete; sem expandir: nada muda.
+  assert.deepEqual(withOrganizedStudio(["expandir estúdio", "organizar blocos"]), [
+    "expandir estúdio",
+    "organizar blocos",
+  ]);
+  assert.deepEqual(withOrganizedStudio(["ampliar jogo"]), ["ampliar jogo"]);
+  const lines = ["Aqui no seu jogo, segure a seta.", "Agora a gente vai montar."];
+  const notes = [{ before: 0, text: "A parte começa com o Estúdio expandido [expandir estúdio]." }];
+  const words = lines
+    .join(" ")
+    .split(/\s+/)
+    .map((text, k) => ({ text, start: 0.5 + k * 0.4, end: 0.8 + k * 0.4 }));
+  const { steps } = planFromScript({ lines, notes }, words, viewport, DEFAULT_TEMPOS, 30);
+  assert.deepEqual(
+    steps.map((s) => (s.action === "platform" ? s.platform : s.action)),
+    ["expandir estúdio", "wait", ORGANIZE_BLOCKS],
+  );
+  assert.equal(steps[1].until?.state, "visible");
+  assert.ok(steps[0].at < steps[1].at && steps[1].at < steps[2].at);
 });
