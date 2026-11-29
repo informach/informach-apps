@@ -101,7 +101,11 @@ if a.arte in CAPAS_COM_ZAPPY:
 else:
     zx, zy, zh = (float(v) for v in a.zappy.split(","))
     _, (px, py) = zappy_vivo(c, "falando", zx, zy, zh, 0.3, None, falas=[(0.5, T - 0.2)])
-balao_fala(c, "Chamada", a.fala, (px, py), 0.5, None, tam=46, maxw=440, along=0.12)
+# A faixa da apresentadora fica livre: nada passa de x 1320 além da capa. O corpo do balão vai de px - along·w a
+# px + (1 - along)·w, com w = linha + margem do card (largura_card); a linha mais larga encolhe para o balão caber
+# (Farol A3P4, 28/11/2026: "Bora deixar o jogo com a sua cara?" ia até x 1352).
+LIVRE, ALONG = 1320, 0.12
+maxw = min(440, (LIVRE - 4 - px) / (1 - ALONG) - 98)
+balao_fala(c, "Chamada", a.fala, (px, py), 0.5, None, tam=46, maxw=maxw, along=ALONG)
 
-# A faixa da apresentadora fica livre: nada passa de x 1320 além da capa.
 c.salvar("capa-abertura", refazer=True)

@@ -188,7 +188,11 @@ for gi, g in enumerate(gestos):
             # só o primeiro gesto da parte abria zoom, até 13 s: os toques do fim da Cadê A2P3 ("Achados vira 1")
             # ficavam com o jogo pequeno (28/11/2026).
             prox = min([a0 for a0, _ in ANIM if a0 > ta] or [1e9])
-            fim_j = min(t1 + 2.0, prox - 0.05)
+            # Nem passa da marcação do botão seguinte (ela entra 1,2 s antes do clique): com o zoom do jogo aberto, a
+            # moldura do Reduzir, lá no alto, caía fora do quadro ampliado (Farol A3P5, 28/11/2026).
+            prox_botao = min([gg["cliques"][0]["t"] - 1.2 for gg in gestos[gi + 1:]
+                              if gg["tipo"] == "botao" and gg.get("cliques")] or [1e9])
+            fim_j = min(t1 + 2.0, prox - 0.05, prox_botao)
             if grupo and grupo["tipo"] == "jogo" and grupo.get("cmd") and t0 <= grupo["fim"] + 4 and grupo["fim"] < prox:
                 grupo["fim"] = max(grupo["fim"], fim_j)
                 grupo["cmd"]["input"]["duration"] = round(grupo["fim"] - grupo["cmd"]["input"]["at"], 2)

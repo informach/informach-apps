@@ -87,7 +87,9 @@ export default async function revisaoFinal(ctx) {
   // clipe de antes, se a mídia dele continua; senão, o de depois volta a começar no fim do de antes. Roda aqui e
   // de novo no fim, porque os passos seguintes ainda mexem nas pontas dos clipes.
   const POR_CIMA = /HeyGen|Debinha|Ded[ée]/;
-  const fecharVaos = async () => {
+  // semTela: a mesma conta só entre as animações, sem a gravação. Quando a gravação passa por baixo (em outra faixa),
+  // ela cobre o vão entre duas cenas seguidas e a primeira volta não o vê.
+  const fecharVaos = async (semTela = false) => {
     proj = await ler();
     const base = proj.d.clips
       .filter((c) => {
@@ -100,14 +102,17 @@ export default async function revisaoFinal(ctx) {
           !c.annotation &&
           !c.zoomLayer &&
           (m.kind === "video" || m.kind === "image") &&
-          !POR_CIMA.test(m.name ?? "")
+          !POR_CIMA.test(m.name ?? "") &&
+          !(semTela && proj.nome(c).startsWith("Tela"))
         );
       })
       .sort((a, b) => a.start - b.start);
     let antes = base[0];
     for (const depois of base.slice(1)) {
       const buraco = depois.start - fimDe(antes);
-      if (buraco > 0.0005 && buraco < 0.3) {
+      // A partir de 0,1 ms, o mesmo limite da verificação (shared/cutawayJoins.ts): o render de 44,033 com a cena
+      // seguinte em 44,0333 dava "Vão de um quadro" (Farol A3P6).
+      if (buraco > 1e-4 && buraco < 0.3) {
         const midia = proj.asset(antes);
         const sobra = midia?.duration
           ? midia.duration - (antes.in ?? 0) - antes.duration * (antes.speed ?? 1)
@@ -150,6 +155,7 @@ export default async function revisaoFinal(ctx) {
     }
   };
   await fecharVaos();
+  await fecharVaos(true);
 
   // 1c. A aula acaba no último quadro com imagem: um zoom, uma marcação ou a música que passam dele deixam tela
   // preta no fim (Ilha A3P3: a gravação acabava em 46,633, e o zoom e a música iam até 46,79).
@@ -267,6 +273,7 @@ export default async function revisaoFinal(ctx) {
 
   // 5b. Os vãos de novo: os passos de cima mexeram nas pontas dos clipes.
   await fecharVaos();
+  await fecharVaos(true);
 
   // 6. Verificação antes de exportar.
   const verif = await chamar(ctx, "check_before_export", { measure_volume: true });
