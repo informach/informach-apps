@@ -24,6 +24,7 @@ from kit_cena import (  # noqa: E402
     rotulo,
     selo,
     seta,
+    caixa_surpresa,
     titulo,
     trilha,
 )
@@ -1206,6 +1207,674 @@ def a2p6():
     salvar(c, "na-proxima-aula")
 
 
+# ── Aula 3 ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def farol_que_acende(c, nome, cx, cy, lado, t0, t1, t_acende, modelo="farol-listrado"):
+    """O farol apagado e, a partir de t_acende, aceso (a troca do render, com os raios da luz)."""
+    apagado = figura_solta(c, f"{nome} · apagado", modelo, cx, cy, lado, t0, t_acende + 0.1)
+    del apagado
+    aceso = figura_solta(c, f"{nome} · aceso", f"{modelo}-aceso", cx, cy, lado, t_acende, t1, pop=False)
+    del aceso
+    raios(c, f"{nome} · luz", cx, cy - lado * 0.55, lado * 0.45, t_acende + 0.05, t1)
+
+
+def porta(c, nome, cx, base, t0, t1, t_abre=None, s=1.0):
+    """Uma porta de madeira com a maçaneta; em t_abre ela abre (a folha estreita, como girando)."""
+    w, h = 220 * s, 360 * s
+    batente = c.grupo(f"{nome} · batente", cx - w / 2 - 20 * s, base - h - 20 * s,
+                      [c.rect("batente", 0, 0, w + 40 * s, h + 20 * s, "#5E3B20", rx=14 * s),
+                       c.rect("vão", 20 * s, 20 * s, w, h, "#1B2A44", rx=6 * s)], op=0)
+    c.nos.append(batente)
+    c.mostra(batente, t0, t1, pop=True)
+    folha = c.grupo(f"{nome} · folha", cx - w / 2, base - h, [
+        c.rect("folha", 0, 0, w, h, "#B5793F", rx=8 * s, stroke="#8B5A2B", sw=6 * s),
+        c.rect("painel 1", 30 * s, 30 * s, w - 60 * s, 130 * s, "#A86C34", rx=8 * s),
+        c.rect("painel 2", 30 * s, 190 * s, w - 60 * s, 130 * s, "#A86C34", rx=8 * s),
+        c.rect("maçaneta", w - 46 * s, h / 2 - 12 * s, 24 * s, 24 * s, AMARELO, rx=12 * s)], op=0)
+    c.nos.append(folha)
+    c.mostra(folha, t0 + 0.05, t1)
+    if t_abre:
+        c.trilha(folha, "sx", [(t_abre, 1.0, SUAVE), (t_abre + 0.6, 0.18, None)])
+    return folha
+
+
+def a3p1():
+    """Ilha A3P1: nada acontece no farol, a pergunta da porta do jogo 2D (sim acende, não avisa), o encontro com o
+    farol na área Quando acontecer, o bloco Se, o que temChave guarda, cada resposta no seu espaço (então e senão,
+    com a pergunta da Debinha) e o senão que vai ser aberto. A transcrição ouve "Se" como "c" e "senão" como
+    "sinao"."""
+    # 1. Nada acontece no farol: o jogo ainda não sabe o que fazer.
+    c, t0, t1 = cena("Nada acontece", "porque o jogo ainda não sabe", "quando o personagem chega ao farol.")
+    titulo(c, [("Nada ", False), ("acontece", True)], t0 + 0.05, t1)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 520, 940, 0.6)
+    c.mostra(a, t0 + 0.05, t1, pop=True)
+    figura_solta(c, "Farol", "farol-listrado", 860, 620, 300, t0 + 0.1, t1)
+    rotulo(c, "Dúvida", "?", 520, 380, t0 + 0.5, t1, estilo="escuro", tam="g")
+    salvar(c, "nada-acontece")
+
+    # 2. A porta do jogo 2D fazia uma pergunta: com a chave, sim, o farol acendia; sem a chave, não, o aviso.
+    c, t0, t1 = cena("A pergunta da porta", "Lembra da porta do jogo 2D", "começando pelo aviso")
+    t_perg = p("o personagem está com a chave", t0)
+    t_sim = p("Com a resposta sim", t_perg)
+    t_nao = p("Com a resposta não", t_sim)
+    t_ilha = p("Agora a gente vai montar", t_nao)
+    titulo(c, [("Uma ", False), ("pergunta", True)], t0 + 0.05, t_sim - 0.05)
+    titulo(c, [("Sim", True), (" ou ", False), ("não", True)], t_sim, t_ilha - 0.05)
+    titulo(c, [("No farol da ", False), ("ilha", True)], t_ilha, t1)
+    caixa_var(c, "temChave", "temChave", 640, 470, [(t_perg + 0.2, "?")], t0 + 0.1, t_ilha - 0.05, w=420)
+    rotulo(c, "Sim", "Sim", 380, 700, t_sim + 0.1, t_ilha - 0.05, estilo="acao", tam="g")
+    farol_que_acende(c, "Farol", 380, 900, 170, t_sim + 0.3, t_ilha - 0.05, t_sim + 0.8)
+    rotulo(c, "Não", "Não", 900, 700, t_nao + 0.1, t_ilha - 0.05, estilo="reacao", tam="g")
+    balao_fala(c, "Falta", "Falta a chave", (860, 900), t_nao + 0.5, t_ilha - 0.05, tam=40, maxw=320)
+    jogo(c, 200, 330, 900, t_ilha, t1)
+    salvar(c, "a-pergunta-da-porta")
+
+    # 3. Chegar ao farol é um encontro, como pegar a chave; os encontros ficam em Quando acontecer.
+    c, t0, t1 = cena("Um encontro", "Primeiro, o jogo precisa perceber", "área Quando acontecer.")
+    t_enc = p("chegar ao farol é um encontro", t0)
+    t_area = p("e os encontros ficam", t_enc)
+    titulo(c, [("Perceber a ", False), ("chegada", True)], t0 + 0.05, t_enc - 0.05)
+    titulo(c, [("Um ", False), ("encontro", True)], t_enc, t_area - 0.05)
+    titulo(c, [("Em ", False), ("Quando acontecer", True)], t_area, t1)
+    a = Personagem(c, "Aventureiro")
+    a.em(t0, 260, 940, 0.55)
+    a.anda(t0 + 0.3, t_enc, (260, 940, 0.55), (700, 930, 0.55))
+    a.fechar()
+    c.trilha(a.g, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 100, None), (t_area - 0.3, 100, None),
+                              (t_area - 0.05, 0, None)])
+    figura_solta(c, "Farol", "farol-listrado", 930, 640, 300, t0 + 0.1, t_area - 0.05)
+    o = olho(c, "Olho", 560, 420)
+    c.mostra(o, t0 + 0.4, t_area - 0.05, pop=True)
+    raios(c, "Encontro", 820, 760, 170, t_enc, t_area - 0.05)
+    _, w, _ = c.imagem("bloco-area-quando-acontecer")
+    area, _ = c.bloco("bloco-area-quando-acontecer", 330, 300, 620 / w, pad=16)
+    c.mostra(area, t_area, t1, pop=True)
+    salvar(c, "um-encontro")
+
+    # 4. Para fazer uma pergunta, o seu jogo usa o bloco Se.
+    c, t0, t1 = cena("O bloco Se", "Para fazer uma pergunta", "usa o bloco Se.")
+    titulo(c, [("Para ", False), ("perguntar", True)], t0 + 0.05, t1)
+    _, w, _ = c.imagem("bloco-se-vazio")
+    s_ = 760 / w
+    bloco, _ = c.bloco("bloco-se-vazio", 200, 330, s_, pad=16)
+    c.mostra(bloco, t0 + 0.05, t1, pop=True)
+    rotulo(c, "Se", "Se", 1100, 520, t0 + 0.5, t1, estilo="codigo", tam="g")
+    duvida = balao_pensa(c, "Balão · ?", 1080, 330, "?")
+    c.mostra(duvida, t0 + 0.8, t1, pop=True)
+    salvar(c, "o-bloco-se")
+
+    # 5. A pergunta certa é sobre temChave; o bloco valor da variável traz o que ela guarda.
+    c, t0, t1 = cena("O que temChave guarda", "A pergunta certa é sobre", "valor da variável.")
+    t_valor = p("O bloco que traz", t0)
+    titulo(c, [("A pergunta ", False), ("certa", True)], t0 + 0.05, t_valor - 0.05)
+    titulo(c, [("Valor da ", False), ("variável", True)], t_valor, t1)
+    caixa_var(c, "temChave", "temChave", 560, 560, [(t0 + 0.3, "verdadeiro"), (t0 + 1.3, "falso"),
+                                                    (t0 + 2.3, "verdadeiro")], t0 + 0.1, t1, w=460)
+    seta(c, "Traz", (820, 560), (960, 560), t_valor + 0.2, t1)
+    rotulo(c, "Valor da variável", "valor da variável", 1110, 560, t_valor + 0.4, t1, estilo="codigo")
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 420, 990, 0.42)
+    c.mostra(a, t0 + 0.4, t1, pop=True)
+    ch = no_chao(c, "Chave", "chave-dourada", 600, 980, 0.3)
+    c.mostra(ch, t0 + 0.6, t1, pop=True)
+    salvar(c, "o-que-temchave-guarda")
+
+    # 6. A Debinha pergunta onde escrever; cada resposta tem o seu espaço: sim no então, não no senão (recorte de
+    # 700 x 340: o Se em y 0,30, o então em 0,44, o senão em 0,67).
+    c, t0, t1 = cena("Cada resposta", "E onde eu escrevo", "fica no espaço do senão.")
+    t_espaco = p("cada resposta tem o seu espaço", t0)
+    t_entao = p("fica no espaço do então", t_espaco)
+    t_senao = p("A resposta do não", t_entao)
+    rotulo(c, "Dúvida", "?", COLUNA + 60, 420, t0 + 0.2, t_espaco - 0.05, estilo="escuro", tam="g")
+    balao_fala(c, "Falta", "Falta a chave", (930, 650), t0 + 0.4, t_espaco - 0.05, tam=40, maxw=300)
+    figura_solta(c, "Farol · Debinha", "farol-listrado", COLUNA, 860, 150, t0 + 1.4, t_espaco - 0.05)
+    titulo(c, [("Cada resposta no seu ", False), ("lugar", True)], t_espaco, t1)
+    _, w, h = c.imagem("bloco-se-com-senao")
+    s_ = 820 / w
+    bx, by = 150, 330
+    bloco, _ = c.bloco("bloco-se-com-senao", bx, by, s_, pad=16)
+    c.mostra(bloco, t_espaco, t1, pop=True)
+    rotulo(c, "Sim", "Sim", 1150, by + h * s_ * 0.44, t_entao + 0.1, t1, estilo="acao")
+    seta(c, "Sim", (1060, by + h * s_ * 0.44), (900, by + h * s_ * 0.44), t_entao + 0.2, t1)
+    rotulo(c, "Não", "Não", 1150, by + h * s_ * 0.67, t_senao + 0.1, t1, estilo="reacao")
+    seta(c, "Não", (1060, by + h * s_ * 0.67), (900, by + h * s_ * 0.67), t_senao + 0.2, t1)
+    salvar(c, "cada-resposta")
+
+    # 7. O aviso é a resposta do não; o Se chega sem o senão, e você vai abrir esse espaço.
+    c, t0, t1 = cena("Abrir o senão", "O aviso de que falta a chave", "esse espaço agora.")
+    t_sem = p("chega sem o", t0)
+    titulo(c, [("A resposta do ", False), ("não", True)], t0 + 0.05, t_sem - 0.05)
+    titulo(c, [("Abrir o ", False), ("senão", True)], t_sem, t1)
+    balao_fala(c, "Falta", "Falta a chave", (640, 560), t0 + 0.2, t_sem - 0.05, tam=46, maxw=420)
+    rotulo(c, "Não", "Não", 640, 760, t0 + 0.4, t_sem - 0.05, estilo="reacao", tam="g")
+    _, w, _ = c.imagem("bloco-se-temchave")
+    antes, _ = c.bloco("bloco-se-temchave", 120, 360, 520 / w, pad=12)
+    c.mostra(antes, t_sem, t1, pop=True)
+    seta(c, "Abre", (680, 600), (760, 600), t_sem + 0.5, t1)
+    _, w, _ = c.imagem("bloco-se-com-senao")
+    depois, _ = c.bloco("bloco-se-com-senao", 790, 360, 520 / w, pad=12)
+    c.mostra(depois, t_sem + 0.8, t1, pop=True)
+    salvar(c, "abrir-o-senao")
+
+
+def a3p2():
+    """Ilha A3P2: a resposta do sim em três blocos, o farol 3D que sabe acender, uma vez ou repetindo, a variável
+    ganhou e o aviso da vitória (com a pergunta da Debinha)."""
+    # 1. A resposta do sim: três blocos, um embaixo do outro.
+    c, t0, t1 = cena("A resposta do sim", "Agora a gente vai pôr a resposta do sim", "para quem está jogando.")
+    t_tres = p("vai ter três blocos", t0)
+    t_luz = p("um que acende a luz", t_tres)
+    t_ganha = p("um que guarda", t_luz)
+    t_aviso = p("e um aviso", t_ganha)
+    titulo(c, [("A resposta do ", False), ("sim", True)], t0 + 0.05, t_tres - 0.05)
+    titulo(c, [("Três ", False), ("blocos", True)], t_tres, t1)
+    rotulo(c, "Sim", "Sim", 640, 560, t0 + 0.3, t_tres - 0.05, estilo="acao", tam="g")
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 420, 960, 0.45)
+    c.mostra(a, t0 + 1.0, t_tres - 0.05, pop=True)
+    ch = no_chao(c, "Chave", "chave-dourada", 600, 950, 0.3)
+    c.mostra(ch, t0 + 1.3, t_tres - 0.05, pop=True)
+    selo(c, "Com a chave", 860, 560, t0 + 2.0, t_tres - 0.05)
+    larg = largura_comum(c, ["Acende", "Ganhou", "Aviso"])
+    for k, (texto, t, estilo) in enumerate((("Acende", t_luz, "acao"), ("Ganhou", t_ganha, "termo"),
+                                            ("Aviso", t_aviso, "termo"))):
+        y = 430 + 180 * k
+        rotulo(c, f"Bloco {k + 1}", texto, 760, y, t, t1, estilo=estilo, largura=larg)
+        n_ = c.grupo(f"Número {k + 1}", 560, y, [c.rect("disco", -30, -30, 60, 60, AMARELO, rx=30),
+                                                 c.texto("número", str(k + 1), 0, 14, 38, TINTA, ancora="middle")], op=0)
+        c.nos.append(n_)
+        c.mostra(n_, t, t1, pop=True)
+    farol_que_acende(c, "Farol", 1110, 500, 180, t_luz, t1, t_luz + 0.5)
+    caixa_var(c, "ganhou", "ganhou", 1110, 860, [(t_ganha + 0.3, "verdadeiro")], t_ganha, t1, w=300)
+    salvar(c, "a-resposta-do-sim")
+
+    # 2. No 2D o farol trocava de imagem; no 3D o modelo sabe acender.
+    c, t0, t1 = cena("O farol sabe acender", "No jogo 2D, a gente trocava", "animação de acender.")
+    t_aqui = p("Aqui o farol é um modelo 3D", t0)
+    t_sabe = p("e ele sabe acender", t_aqui)
+    titulo(c, [("No ", False), ("2D", True)], t0 + 0.05, t_aqui - 0.05)
+    titulo(c, [("O farol sabe ", False), ("acender", True)], t_aqui, t1)
+    tela_2d(c, 150, 340, 900, 600, t0 + 0.05, t_aqui - 0.05)
+    figura_solta(c, "Farol 2D · apagado", "farol-listrado", 440, 640, 220, t0 + 0.2, t_aqui - 0.05)
+    seta(c, "Troca", (560, 640), (680, 640), t0 + 0.8, t_aqui - 0.05)
+    figura_solta(c, "Farol 2D · aceso", "farol-listrado-aceso", 820, 640, 220, t0 + 1.1, t_aqui - 0.05)
+    farol_que_acende(c, "Farol 3D", 640, 680, 340, t_aqui, t1, t_sabe + 0.3)
+    salvar(c, "o-farol-sabe-acender")
+
+    # 3. Uma vez: acende e fica aceso; repetindo: recomeça sem parar.
+    c, t0, t1 = cena("Uma vez ou repetindo", "Uma vez quer dizer", "recomeçar sem parar.")
+    t_rep = p("Repetindo faria", t0)
+    titulo(c, [("Uma ", False), ("vez", True)], t0 + 0.05, t_rep - 0.05)
+    titulo(c, [("Ou ", False), ("repetindo", True)], t_rep, t1)
+    farol_que_acende(c, "Uma vez", 400, 700, 280, t0 + 0.05, t1, t0 + 0.6)
+    rotulo(c, "Uma vez", "Uma vez", 400, 960, t0 + 0.3, t1, estilo="acao")
+    selo(c, "Fica aceso", 560, 420, t0 + 1.2, t1)
+    pisca = figura_solta(c, "Repetindo · aceso", "farol-listrado-aceso", 900, 700, 280, t_rep, t1, pop=False)
+    del pisca
+    apagado = no_chao(c, "Repetindo · apagado", "farol-listrado", 900, 908, 280 / 520, op=0)
+    ch = [(t_rep - 0.01, 0, None)]
+    t = t_rep + 0.4
+    while t + 0.8 < t1:
+        ch += [(t, 0, None), (t + 0.02, 100, None), (t + 0.4, 100, None), (t + 0.42, 0, None)]
+        t += 0.8
+    c.trilha(apagado, "opacity", ch)
+    rotulo(c, "Repetindo", "Repetindo", 900, 960, t_rep + 0.2, t1, estilo="reacao")
+    salvar(c, "uma-vez-ou-repetindo")
+
+    # 4. A variável ganhou: começa falso e vira verdadeiro quando o farol acende.
+    c, t0, t1 = cena("A variável ganhou", "O segundo bloco guarda", "quando o farol acende.")
+    t_var = p("existe a variável ganhou", t0)
+    t_comeca = p("ela começa falso", t_var)
+    t_vira = p("e vira verdadeiro", t_comeca)
+    titulo(c, [("Partida ", False), ("ganha", True)], t0 + 0.05, t_var - 0.05)
+    titulo(c, [("A variável ", False), ("ganhou", True)], t_var, t1)
+    rotulo(c, "Ganha", "Ganhou!", 520, 620, t0 + 0.3, t_var - 0.05, estilo="acao", tam="g")
+    raios(c, "Ganha", 520, 620, 200, t0 + 0.5, t_var - 0.05)
+    caixa_var(c, "ganhou", "ganhou", 520, 620, [(t_comeca, "falso"), (t_vira + 0.4, "verdadeiro")], t_var, t1,
+              w=460)
+    farol_que_acende(c, "Farol", 1020, 680, 300, t0 + 0.2, t1, t_vira + 0.4)
+    salvar(c, "a-variavel-ganhou")
+
+    # 5. A Debinha pergunta se quem joga vai saber; vai, sim: o aviso da vitória.
+    c, t0, t1 = cena("O aviso da vitória", "E quem está jogando vai saber", "ainda dentro do então.")
+    t_sim = p("Vai, sim", t0)
+    figura_solta(c, "Farol · Debinha", "farol-listrado-aceso", COLUNA, 700, 260, t0 + 0.05, t_sim - 0.05)
+    rotulo(c, "Dúvida", "?", COLUNA, 360, t0 + 0.3, t_sim - 0.05, estilo="escuro", tam="g")
+    t_abaixo = p("ele vai logo abaixo", t_sim)
+    titulo(c, [("O ", False), ("aviso", True)], t_sim, t1)
+    jogo(c, 140, 420, 660, t_sim, t1)
+    balao_fala(c, "Vitória", "Você acendeu o farol!", (470, 440), t_sim + 0.4, t1, tam=40, maxw=380)
+    larg = largura_comum(c, ["Acende", "Ganhou", "Aviso"])
+    for k, texto in enumerate(("Acende", "Ganhou", "Aviso")):
+        rotulo(c, f"Bloco {k + 1}", texto, 1060, 480 + 150 * k, t_abaixo + 0.2 * k, t1, estilo="termo", largura=larg)
+    anel(c, "Aviso", 1060, 780, 120, t_abaixo + 0.7, t1, pulsos=2)
+    salvar(c, "o-aviso-da-vitoria")
+
+
+def a3p3():
+    """Ilha A3P3, parte de experiência, toda em animação: a palavrinha nova (o não), as duas plaquinhas da loja, a
+    porta que pergunta e abre no sim, a pergunta da Debinha, o convite e a investigação com o Zappy."""
+    # 1. O farol já acende; daqui a pouco, uma palavrinha nova: o não.
+    c, t0, t1 = cena("Uma palavrinha nova", "Seu farol já acende", "numa pergunta o não.")
+    t_nao = p("o não", max(t0, p("numa pergunta", 0)))
+    titulo(c, [("Uma palavrinha ", False), ("nova", True)], t0 + 0.05, t1)
+    farol_que_acende(c, "Farol", 420, 680, 400, t0 + 0.05, t1, t0 + 0.3)
+    rotulo(c, "Não", "Não", 920, 620, min(t_nao, t1 - 0.6), t1, estilo="escuro", tam="g")
+    raios(c, "Não", 920, 620, 180, min(t_nao, t1 - 0.6) + 0.2, t1)
+    salvar(c, "uma-palavrinha-nova")
+
+    # 2. As plaquinhas da loja: "Pode entrar" e "Não pode entrar", só uma palavrinha de diferença.
+    c, t0, t1 = cena("As plaquinhas", "Sabe a plaquinha", "palavrinha de diferença.", colar=True)
+    t_pode = p("pode entrar", t0)
+    t_nao_pode = p("não pode entrar", t_pode)
+    t_dif = p("As duas frases", t_nao_pode)
+    titulo(c, [("Duas ", False), ("plaquinhas", True)], t0 + 0.05, t_dif - 0.05)
+    titulo(c, [("Uma ", False), ("palavrinha", True)], t_dif, t1)
+    for k, (texto, t, x) in enumerate((("Pode entrar", t_pode, 330), ("Não pode entrar", t_nao_pode, 860))):
+        placa = c.grupo(f"Placa {k + 1}", x - 250, 470, [c.rect("cordão", 120, -90, 8, 100, "#5E3B20", rx=4),
+                                                       c.rect("cordão 2", 372, -90, 8, 100, "#5E3B20", rx=4),
+                                                       c.rect("degrau", 0, 12, 500, 290, "#5E3B20", rx=28),
+                                                       c.rect("placa", 0, 0, 500, 290, "#F6E7C8", rx=28)], op=0)
+        c.nos.append(placa)
+        c.mostra(placa, t, t1, pop=True)
+        rotulo(c, f"Placa {k + 1} · texto", texto, x, 615, t + 0.2, t1, estilo="reacao" if k == 0 else "acao",
+               tam="g")
+    anel(c, "Não", 690, 610, 80, t_dif + 0.2, t1, pulsos=2)
+    salvar(c, "as-plaquinhas")
+
+    # 3. A porta que pergunta se está trancada, e abre quando a resposta é sim.
+    # A Debinha pergunta em seguida ("Com o não na pergunta, o que a porta faz?"): a porta passa para a coluna da
+    # direita, sem título.
+    c, t0, t1 = cena("A porta que pergunta", "Imagine uma porta", "o que a porta faz?", colar=True)
+    t_tranc = p("a porta está trancada", t0)
+    t_sim = p("é sim", t_tranc)
+    t_deb = p("Com o não na pergunta", t_sim)
+    titulo(c, [("A porta ", False), ("pergunta", True)], t0 + 0.05, t_deb - 0.05)
+    porta(c, "Porta", 460, 1020, t0 + 0.05, t_deb - 0.05, t_abre=t_sim + 0.2, s=1.6)
+    duvida = balao_pensa(c, "Balão · ?", 760, 360, "?")
+    c.mostra(duvida, t_tranc, t_sim + 0.1, pop=True)
+    rotulo(c, "Sim", "Sim", 960, 560, t_sim, t_deb - 0.05, estilo="acao", tam="g")
+    selo(c, "Abre", 960, 760, t_sim + 0.6, t_deb - 0.05, r=64)
+    porta(c, "Porta · Debinha", COLUNA, 1010, t_deb, t1, s=1.3)
+    rotulo(c, "Não", "Não", COLUNA, 420, t_deb + 0.3, t1, estilo="escuro", tam="g")
+    salvar(c, "a-porta-que-pergunta")
+
+    # 5. O que você acha? Você vai testar.
+    c, t0, t1 = cena("Você vai testar", "O que você acha", "testar na experiência.", colar=True)
+
+    def a_porta(t):
+        porta(c, "Porta", 1000, 980, t, t1, s=0.8)
+
+    convite(c, t0, t1, p("Isso você vai testar", t0), a_porta)
+    salvar(c, "voce-vai-testar")
+
+    # 6. A investigação: o que o não faz com a resposta da porta, com e sem a chave; o Zappy mostra.
+    c, t0, t1 = cena("Investigar", "Agora você vai investigar", "repetir quando quiser.", colar=True)
+    t_com = p("com a chave", t0)
+    t_sem = p("e sem a chave", t_com)
+    t_zappy = p("vai te mostrando", t_sem)
+    t_repete = p("e você pode repetir", t_zappy)
+    titulo(c, [("Sua ", False), ("investigação", True)], t0 + 0.05, t_zappy - 0.05)
+    titulo(c, [("O Zappy ", False), ("mostra", True)], t_zappy, t1)
+    porta(c, "Porta", 640, 960, t0 + 0.1, t_zappy - 0.05, s=0.9)
+    rotulo(c, "Não", "Não", 640, 380, t0 + 0.4, t_zappy - 0.05, estilo="escuro", tam="g")
+    anel(c, "Porta", 640, 760, 210, t0 + 1.6, t_com, pulsos=1)
+    ch = no_chao(c, "Com a chave", "chave-dourada", 300, 820, 0.4)
+    c.mostra(ch, t_com, t_zappy - 0.05, pop=True)
+    selo(c, "Com", 300, 600, t_com + 0.3, t_zappy - 0.05)
+    ch2 = no_chao(c, "Sem a chave", "chave-dourada", 1000, 820, 0.4, op=0)
+    c.trilha(ch2, "opacity", [(t_sem - 0.01, 0, None), (t_sem, 0, None), (t_sem + 0.3, 30, None),
+                              (t_zappy - 0.3, 30, None), (t_zappy - 0.05, 0, None)])
+    selo(c, "Sem", 1000, 600, t_sem + 0.3, t_zappy - 0.05, ok=False)
+    zappy_mostra(c, t_zappy, t_repete, t1)
+    salvar(c, "investigar")
+
+
+def a3p4():
+    """Ilha A3P4: a luz que acende de novo (a pergunta da Debinha), o apito final e o gol que não vale, ganhou é o
+    apito, a pergunta com o não, falso responde e verdadeiro para, e uma pergunta dentro da outra."""
+    # 1. A Debinha pergunta por que a luz acendeu de novo; cada vez que encosta, o encontro acontece de novo.
+    c, t0, t1 = cena("Acende de novo", "Ué, por que a luz", "manda acender outra vez.")
+    t_cada = p("Porque, cada vez", t0)
+    figura_solta(c, "Farol · Debinha", "farol-listrado-aceso", COLUNA, 700, 260, t0 + 0.05, t_cada - 0.05)
+    rotulo(c, "Dúvida", "?", COLUNA, 360, t0 + 0.3, t_cada - 0.05, estilo="escuro", tam="g")
+    titulo(c, [("Encostou de ", False), ("novo", True)], t_cada, t1)
+    a = Personagem(c, "Aventureiro")
+    a.em(t_cada, 420, 940, 0.55)
+    ida = t_cada + 0.3
+    pontos = []
+    while ida + 1.6 < t1:
+        a.anda(ida, ida + 0.6, (420, 940, 0.55), (620, 940, 0.55))
+        a.anda(ida + 0.8, ida + 1.4, (620, 940, 0.55), (420, 940, 0.55))
+        pontos.append(ida + 0.6)
+        ida += 1.6
+    a.fechar()
+    c.trilha(a.g, "opacity", [(t_cada - 0.01, 0, None), (t_cada, 0, None), (t_cada + 0.25, 100, None)])
+    figura_solta(c, "Farol", "farol-listrado-aceso", 860, 640, 300, t_cada, t1)
+    for k, tp in enumerate(pontos):
+        raios(c, f"De novo {k + 1}", 860, 480, 150, tp, min(t1, tp + 0.7))
+    salvar(c, "acende-de-novo")
+
+    # 2. O apito final: depois dele, a bola no gol não vale, porque a partida acabou.
+    c, t0, t1 = cena("O apito final", "Sabe o apito final", "a partida acabou.")
+    t_depois = p("Depois dele", t0)
+    t_porque = p("porque a partida acabou", t_depois)
+    titulo(c, [("O apito ", False), ("final", True)], t0 + 0.05, t1)
+    zappy_vivo(c, "falando", 160, 420, 360, t0 + 0.05, t1, falas=[(t0 + 0.2, t_depois - 0.1)])
+    rotulo(c, "Apito", "Fim!", 420, 360, t0 + 0.4, t1, estilo="acao")
+    gol = c.grupo("Gol", 760, 470, [c.rect("trave", 0, 0, 440, 22, BRANCO, rx=8),
+                                     c.rect("poste 1", 0, 0, 22, 300, BRANCO, rx=8),
+                                     c.rect("poste 2", 418, 0, 22, 300, BRANCO, rx=8),
+                                     c.rect("rede", 22, 22, 396, 278, "#2D4A7A", rx=4, op=55)], op=0)
+    c.nos.append(gol)
+    c.mostra(gol, t0 + 0.1, t1, pop=True)
+    bola = c.grupo("Bola", 700, 900, [c.rect("bola", -40, -40, 80, 80, BRANCO, rx=40, stroke=NOITE, sw=6),
+                                       c.rect("gomo", -14, -14, 28, 28, NOITE, rx=6)], op=0)
+    c.nos.append(bola)
+    c.mostra(bola, t0 + 0.3, t1)
+    c.trilha(bola, "x", [(t_depois + 0.3, 700, SUAVE), (t_depois + 1.1, 980, None)])
+    c.trilha(bola, "y", [(t_depois + 0.3, 900, SUAVE), (t_depois + 1.1, 660, None)])
+    rotulo(c, "Placar", "1 x 0", 980, 380, t0 + 0.2, t1, estilo="codigo", tam="g")
+    selo(c, "Não vale", 1180, 620, t_porque, t1, ok=False)
+    salvar(c, "o-apito-final")
+
+    # 3. No seu jogo, o apito final é ganhou ficar verdadeiro.
+    c, t0, t1 = cena("ganhou é o apito", "No seu jogo, o apito final", "responder outra vez.")
+    t_ganhou = p("é ganhou ficar verdadeiro", t0)
+    titulo(c, [("O apito do seu ", False), ("jogo", True)], t0 + 0.05, t1)
+    caixa_var(c, "ganhou", "ganhou", 520, 620, [(t0 + 0.2, "falso"), (t_ganhou + 0.4, "verdadeiro")], t0 + 0.1, t1,
+              w=460)
+    farol_que_acende(c, "Farol", 1020, 680, 300, t0 + 0.2, t1, t_ganhou + 0.4)
+    rotulo(c, "Fim", "Fim!", 520, 400, t_ganhou + 0.8, t1, estilo="acao")
+    salvar(c, "ganhou-e-o-apito")
+
+    # 4. A pergunta com o não: a partida ainda não foi ganha? (como a porta da experiência, a resposta vira)
+    c, t0, t1 = cena("A pergunta com o não", "Por isso, o encontro vai fazer", "virava ao contrário.")
+    t_nao = p("a gente usa a palavra não", t0)
+    t_porta = p("Lembra da porta", t_nao)
+    t_perg = p("a partida ainda não foi ganha", t0)
+    titulo(c, [("Antes de ", False), ("tudo", True)], t0 + 0.05, t_nao - 0.05)
+    titulo(c, [("A palavra ", False), ("não", True)], t_nao, t_porta - 0.05)
+    titulo(c, [("Ao ", False), ("contrário", True)], t_porta, t1)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 360, 960, 0.5)
+    c.mostra(a, t0 + 0.2, t_porta - 0.05, pop=True)
+    figura_solta(c, "Farol", "farol-listrado", 560, 760, 220, t0 + 0.3, t_porta - 0.05)
+    rotulo(c, "Ainda não ganhou", "Ainda não ganhou?", 960, 560, t_perg, t_porta - 0.05, estilo="termo")
+    anel(c, "Não", 920, 560, 80, t_nao + 0.2, t_porta - 0.05, pulsos=2)
+    porta(c, "Porta", 640, 1000, t_porta, t1, s=1.1)
+    larg = largura_comum(c, ["Sim", "Não"], tam="g")
+    rotulo(c, "Sim", "Sim", 300, 640, t_porta + 0.3, t1, estilo="acao", tam="g", largura=larg)
+    seta(c, "Vira", (400, 760), (880, 760), t_porta + 0.6, t1)
+    rotulo(c, "Não", "Não", 980, 640, t_porta + 0.9, t1, estilo="reacao", tam="g", largura=larg)
+    salvar(c, "a-pergunta-com-o-nao")
+
+    # 5. Enquanto ganhou é falso, o farol responde; quando vira verdadeiro, ele para.
+    c, t0, t1 = cena("Falso responde", "No seu jogo é igual", "para de responder.")
+    t_falso = p("Enquanto ganhou é falso", t0)
+    t_verd = p("Quando ganhou vira verdadeiro", t_falso)
+    titulo(c, [("No seu jogo é ", False), ("igual", True)], t0 + 0.05, t1)
+    caixa_var(c, "ganhou · falso", "ganhou", 400, 480, [(t_falso + 0.2, "falso")], t_falso, t1, w=380)
+    selo(c, "Responde", 680, 480, t_falso + 0.6, t1)
+    farol_que_acende(c, "Responde", 900, 540, 180, t_falso + 0.4, t1, t_falso + 0.9)
+    caixa_var(c, "ganhou · verdadeiro", "ganhou", 400, 820, [(t_verd + 0.2, "verdadeiro")], t_verd, t1, w=380)
+    selo(c, "Para", 680, 820, t_verd + 0.6, t1, ok=False)
+    rotulo(c, "Para", "Para", 900, 820, t_verd + 0.8, t1, estilo="reacao")
+    salvar(c, "falso-responde")
+
+    # 6. Uma pergunta dentro da outra: a chave só é conferida enquanto a partida não foi ganha.
+    c, t0, t1 = cena("Uma dentro da outra", "Agora a pergunta da chave", "ainda não foi ganha.")
+    t_assim = p("Assim, o farol só confere", t0)
+    titulo(c, [("Uma dentro da ", False), ("outra", True)], t0 + 0.05, t1)
+    _, w, h = c.imagem("bloco-se-dentro-do-se")
+    s_ = 900 / w
+    bx, by = 150, 300
+    bloco, _ = c.bloco("bloco-se-dentro-do-se", bx, by, s_, pad=14)
+    c.mostra(bloco, t0 + 0.05, t1, pop=True)
+    # O Se de fora (o não ganhou), no recorte de 947 x 581: a primeira linha até y 60; o Se de dentro (temChave)
+    # de x 45 a 947, y 70 a 540.
+    moldura(c, "Não ganhou", bx, by, bx + 270 * s_, by + 62 * s_, t0 + 0.4, t1)
+    moldura(c, "temChave dentro", bx + 45 * s_, by + 70 * s_, bx + 947 * s_, by + 545 * s_, t_assim, t1)
+    salvar(c, "uma-dentro-da-outra")
+
+
+def a3p5():
+    """Ilha A3P5: a surpresa e as duas combinações prontas, os mesmos nomes do 2D, todos com a mesma medida, um
+    farol só que sabe acender e o cenário que é a ilha inteira."""
+    # 1. A surpresa: outras versões (outro personagem, barco, chave, farol e cenário), em duas combinações.
+    c, t0, t1 = cena("Duas combinações", "E agora chegou uma surpresa", "e até outro cenário.")
+    t_vers = p("o seu jogo pode ter outras versões", t0)
+    t_pers = p("outro personagem", t_vers)
+    t_barco = p("outro barco", t_pers)
+    t_chave = p("outra chave", t_barco)
+    t_farol = p("outro farol", t_chave)
+    t_cen = p("e até outro cenário", t_farol)
+    titulo(c, [("Uma ", False), ("surpresa", True), ("!", False)], t0 + 0.05, t_vers - 0.05)
+    titulo(c, [("Outras ", False), ("versões", True)], t_vers, t1)
+    caixa_surpresa(c, 640, 880, t0 + 0.05, t_vers - 0.05, abre=t0 + 0.6)
+    combos = [(130, ("robo", "barco-lancha", "chave-prateada", "farol-colorido", "ilha-nevada")),
+              (690, ("mergulhador", "barco-veleiro", "chave-dourada", "farol-de-madeira", "costa-rochosa"))]
+    for k, (x, (pers, barco, chave, farol, cenario)) in enumerate(combos):
+        dt = 0.25 * k
+        _, w, _ = c.imagem(f"cenario-{cenario}")
+        fundo, _ = c.bloco(f"cenario-{cenario}", x, 360, 520 / w, fundo=BRANCO, pad=10)
+        c.mostra(fundo, t_vers + dt, t1, pop=True)
+        figura_solta(c, f"Personagem {k + 1}", f"personagem-{pers}", x + 130, 600, 300, t_pers + dt, t1)
+        figura_solta(c, f"Barco {k + 1}", barco, x + 420, 690, 260, t_barco + dt, t1)
+        figura_solta(c, f"Chave {k + 1}", chave, x + 260, 860, 200, t_chave + dt, t1)
+        farol_que_acende(c, f"Farol {k + 1}", x + 400, 520, 170, t_farol + dt, t1, t_cen + dt, modelo=farol)
+    salvar(c, "duas-combinacoes")
+
+    # 2. As mesmas opções da Chave do Farol, com os mesmos nomes, agora em 3D.
+    c, t0, t1 = cena("Os mesmos nomes", "São as mesmas opções", "em três dimensões.")
+    t_nomes = p("com os mesmos nomes", t0)
+    titulo(c, [("Os mesmos ", False), ("nomes", True)], t0 + 0.05, t1)
+    larg = largura_comum(c, ["pirata", "robo", "marinheira"], estilo="codigo")
+    for k, nome in enumerate(("pirata", "robo", "marinheira")):
+        x = 300 + 330 * k
+        figura_solta(c, f"Personagem {nome}", f"personagem-{nome}", x, 600, 420, t0 + 0.1 + 0.2 * k, t1)
+        rotulo(c, f"Nome {nome}", nome, x, 900, t_nomes + 0.2 * k, t1, estilo="codigo", largura=larg)
+    salvar(c, "os-mesmos-nomes")
+
+    # 3. Todos os personagens com a mesma medida: aparecem no mesmo lugar e do mesmo tamanho.
+    c, t0, t1 = cena("A mesma medida", "porque todos os personagens", "como o aventureiro.")
+    t_anda = p("e ele também anda", t0)
+    titulo(c, [("A mesma ", False), ("medida", True)], t0 + 0.05, t1)
+    for k, nome in enumerate(("aventureiro", "pirata", "menina-de-laco", "robo")):
+        figura_solta(c, f"Medida {nome}", f"personagem-{nome}", 250 + 270 * k, 640, 400, t0 + 0.1 + 0.15 * k, t1)
+    linha_ = c.rect("Linha de cima", 120, 470, 1060, 8, AMARELO, rx=4, op=0)
+    c.nos.append(linha_)
+    c.mostra(linha_, t0 + 0.8, t1)
+    linha2 = c.rect("Linha de baixo", 120, 810, 1060, 8, AMARELO, rx=4, op=0)
+    c.nos.append(linha2)
+    c.mostra(linha2, t0 + 0.9, t1)
+    selo(c, "Anda e respira", 1180, 640, t_anda + 0.2, t1)
+    salvar(c, "a-mesma-medida")
+
+    # 4. No 2D, duas imagens do farol; no 3D, um modelo só que sabe acender.
+    c, t0, t1 = cena("Um farol só", "No 2D, o farol tinha duas imagens", "basta trocar num lugar.")
+    t_aqui = p("Aqui cada farol é um modelo só", t0)
+    titulo(c, [("Duas ", False), ("imagens", True)], t0 + 0.05, t_aqui - 0.05)
+    titulo(c, [("Um ", False), ("modelo", True), (" só", False)], t_aqui, t1)
+    tela_2d(c, 150, 340, 900, 600, t0 + 0.05, t_aqui - 0.05)
+    figura_solta(c, "2D · apagado", "farol-de-pedra", 440, 640, 220, t0 + 0.2, t_aqui - 0.05)
+    figura_solta(c, "2D · aceso", "farol-de-pedra-aceso", 820, 640, 220, t0 + 0.5, t_aqui - 0.05)
+    farol_que_acende(c, "Farol de pedra", 640, 680, 320, t_aqui, t1, t_aqui + 0.9, modelo="farol-de-pedra")
+    salvar(c, "um-farol-so")
+
+    # 5. O cenario é a ilha inteira: o mar, o chão, a ponte, as árvores e o céu.
+    c, t0, t1 = cena("A ilha inteira", "o cenario, é a ilha inteira", "as árvores e o céu.")
+    titulo(c, [("A ilha ", False), ("inteira", True)], t0 + 0.05, t1)
+    for k, nome in enumerate(("praia-tropical", "noite-na-ilha", "ilha-nevada", "costa-rochosa")):
+        x, y = 150 + 520 * (k % 2), 330 + 330 * (k // 2)
+        _, w, _ = c.imagem(f"cenario-{nome}")
+        g, _ = c.bloco(f"cenario-{nome}", x, y, 460 / w, fundo=BRANCO, pad=8)
+        c.mostra(g, t0 + 0.1 + 0.25 * k, t1, pop=True)
+        moldura(c, f"Cenário {k + 1}", x - 14, y - 14, x + 474, y + 300, t0 + 1.4 + 0.9 * k,
+                t0 + 2.2 + 0.9 * k, piscadas=1)
+    rotulo(c, "cenario", "cenario", 1180, 560, t0 + 0.4, t1, estilo="codigo")
+    salvar(c, "a-ilha-inteira")
+
+
+def a3p6():
+    """Ilha A3P6: o x, o y e o z do esconderijo, ver a chave não basta (alta demais ou do outro lado da água), um
+    número de cada vez, o papel de cada aviso e o jogo completo."""
+    # 1. O x e o z levam a chave pelo chão; o y muda a altura.
+    c, t0, t1 = cena("x, y e z", "Lembra do x, do y e do z", "muda a altura.")
+    t_chao = p("levam a chave pelo chão", t0)
+    t_y = p("e o y muda a altura", t_chao)
+    titulo(c, [("O esconderijo", True)], t0 + 0.05, t1)
+    chao_grama(c, t0 + 0.05, t1)
+    chave = no_chao(c, "Chave", "chave-dourada", 660, 760, 0.42)
+    c.mostra(chave, t0 + 0.1, t1, pop=True)
+    eixos(c, 660, 760, t_chao, t_y, t_chao + 0.4, t1, comp=240)
+    salvar(c, "x-y-e-z")
+
+    # 2. Ver a chave não basta: alta demais ou do outro lado da água, o personagem não alcança.
+    c, t0, t1 = cena("Ver não basta", "Ver a chave não basta", "o personagem não alcança.")
+    t_alta = p("alta demais", t0)
+    t_agua = p("ou do outro lado da água", t_alta)
+    titulo(c, [("Ver não ", False), ("basta", True)], t0 + 0.05, t1)
+    a = no_chao(c, "Aventureiro 1", "aventureiro-parado", 330, 960, 0.5)
+    c.mostra(a, t0 + 0.1, t1, pop=True)
+    ch = no_chao(c, "Chave alta", "chave-dourada", 450, 520, 0.36)
+    c.mostra(ch, t_alta, t1, pop=True)
+    selo(c, "Alta demais", 600, 400, t_alta + 0.4, t1, ok=False)
+    agua = c.rect("Água", 820, 760, 140, 240, "#2E7FD0", rx=20, op=0)
+    c.nos.append(agua)
+    c.mostra(agua, t_agua, t1)
+    a2 = no_chao(c, "Aventureiro 2", "aventureiro-parado", 740, 960, 0.5)
+    c.mostra(a2, t_agua, t1, pop=True)
+    ch2 = no_chao(c, "Chave longe", "chave-dourada", 1080, 960, 0.36)
+    c.mostra(ch2, t_agua + 0.2, t1, pop=True)
+    selo(c, "Do outro lado", 1080, 640, t_agua + 0.6, t1, ok=False)
+    salvar(c, "ver-nao-basta")
+
+    # 3. Se não conseguir pegar, mude um número de cada vez e teste de novo.
+    c, t0, t1 = cena("Um de cada vez", "Se não conseguir pegar", "teste novamente.")
+    t_um = p("mude um número de cada vez", t0)
+    titulo(c, [("Um de cada ", False), ("vez", True)], t0 + 0.05, t1)
+    chao_grama(c, t0 + 0.05, t1)
+    larg = largura_comum(c, ["x", "y", "z"], estilo="codigo")
+    for k, letra in enumerate("xyz"):
+        x = 1100
+        y = 470 + 140 * k
+        rotulo(c, f"Número {letra}", letra, x, y, t0 + 0.1 + 0.15 * k, t1, estilo="codigo", largura=larg)
+        moldura(c, f"Muda {letra}", x - 60, y - 50, x + 60, y + 50, t_um + 0.5 * k, t_um + 0.5 * k + 0.45,
+                piscadas=1)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 360, 960, 0.6)
+    c.mostra(a, t0 + 0.1, t1, pop=True)
+    ch = no_chao(c, "Chave", "chave-dourada", 820, 760, 0.4)
+    c.mostra(ch, t0 + 0.2, t1)
+    gx, gy = ch["transform"]["x"], ch["transform"]["y"]
+    c.trilha(ch, "x", [(t_um, gx, SUAVE), (t_um + 0.4, gx - 140, SUAVE), (t_um + 1.4, gx - 140, SUAVE),
+                      (t_um + 1.8, gx - 300, None)])
+    c.trilha(ch, "y", [(t_um + 0.9, gy, SUAVE), (t_um + 1.3, gy + 140, None)])
+    selo(c, "Alcança", 520, 560, t_um + 2.0, t1)
+    salvar(c, "um-de-cada-vez")
+
+    # 4. Cada aviso tem o seu papel: começo, chave pega, falta a chave e vitória.
+    c, t0, t1 = cena("O papel de cada aviso", "Se quiser, escreva também", "chave e vitória.")
+    t_papel = p("só conserve o papel", t0)
+    titulo(c, [("Os seus ", False), ("avisos", True)], t0 + 0.05, t_papel - 0.05)
+    titulo(c, [("Cada um no seu ", False), ("papel", True)], t_papel, t1)
+    jogo(c, 200, 360, 860, t0 + 0.1, t_papel - 0.05)
+    balao_fala(c, "Seus avisos", "Do seu jeito!", (640, 400), t0 + 0.6, t_papel - 0.05, tam=46, maxw=380)
+    raios(c, "Seus avisos", 640, 560, 200, t0 + 2.2, t_papel - 0.05)
+    papeis = [("Começo", "aventureiro-parado", 0.34), ("Pegou", "chave-dourada", 0.3),
+              ("Sem chave", "farol-listrado", 0.17), ("Vitória", "farol-listrado-aceso", 0.17)]
+    larg = largura_comum(c, [n for n, _, _ in papeis], tam="p")
+    for k, (texto, arq, s) in enumerate(papeis):
+        x = 200 + 300 * k
+        fig = no_chao(c, f"Papel {k + 1}", arq, x, 760, s)
+        c.mostra(fig, t_papel + 0.3 * k, t1, pop=True)
+        rotulo(c, f"Papel {k + 1} · texto", texto, x, 860, t_papel + 0.3 * k + 0.1, t1, estilo="termo", tam="p",
+               largura=larg)
+        moldura(c, f"Papel {k + 1} · vez", x - 130, 520, x + 130, 920, t_papel + 1.4 + 0.8 * k, t_papel + 2.1 + 0.8 * k,
+                piscadas=1)
+    salvar(c, "o-papel-de-cada-aviso")
+
+    # 5. O jogo em três dimensões está completo.
+    c, t0, t1 = cena("Jogo completo", "Pronto, o seu jogo", "está completo!")
+    titulo(c, [("Jogo ", False), ("completo", True), ("!", False)], t0 + 0.05, t1)
+    jogo(c, 140, 360, 760, t0 + 0.05, t1)
+    zappy_vivo(c, "celebrando", 940, 400, 320, t0 + 0.2, t1)
+    raios(c, "Completo", 1090, 580, 150, t0 + 0.4, t1)
+    salvar(c, "jogo-completo")
+
+
+def a3p8():
+    """Ilha A3P8: o jogo pronto, do movimento ao barco, o Mural, concluir sem publicar, a pergunta da Debinha e o
+    link que abre o jogo no computador."""
+    # 1. Do movimento ao barco: o que a criança programou, cada coisa na sua palavra.
+    c, t0, t1 = cena("Do movimento ao barco", "Você transformou a ideia", "com a sua cara.")
+    t_mov = max(t0, p("programou o movimento", 0))
+    t_lugar = p("escolheu o lugar da chave", t_mov)
+    t_farol = p("fez o farol acender", t_lugar)
+    t_cara = p("e deixou o jogo com a sua cara", t_farol)
+    titulo(c, [("Você ", False), ("programou", True)], t0 + 0.05, t1)
+    setas_do_teclado(c, 230, 860, 0.9, t0 + 0.05, t1, apertos=(t_mov + 0.2,))
+    a = Personagem(c, "Aventureiro")
+    a.em(t0, 420, 960, 0.5)
+    a.anda(t_mov + 0.2, t_lugar + 0.6, (420, 960, 0.5), (620, 950, 0.5))
+    a.fechar()
+    c.trilha(a.g, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 100, None)])
+    ch = no_chao(c, "Chave", "chave-dourada", 720, 940, 0.32)
+    c.mostra(ch, t_lugar, t1, pop=True)
+    farol_que_acende(c, "Farol", 940, 620, 240, t_lugar + 0.3, t1, t_farol + 0.3)
+    figura_solta(c, "Barco", "barco-pirata", 1150, 880, 230, t_farol + 0.8, t1)
+    figura_solta(c, "Pirata", "personagem-pirata", 420, 520, 200, t_cara, t1)
+    salvar(c, "do-movimento-ao-barco")
+
+    # 2. O Mural: onde ficam os jogos publicados, para a família e os amigos jogarem.
+    c, t0, t1 = cena("O Mural", "O Mural é o lugar", "podem jogar o seu jogo.")
+    t_fam = p("a sua família e os seus amigos", t0)
+    titulo(c, [("O ", False), ("Mural", True)], t0 + 0.05, t1)
+    mural = c.grupo("Mural", 120, 330, [c.rect("degrau", 0, 12, 820, 560, "#5E3B20", rx=30),
+                                         c.rect("quadro", 0, 0, 820, 560, "#8B5A33", rx=30),
+                                         c.rect("cortiça", 26, 26, 768, 508, "#D9A66B", rx=18)], op=0)
+    c.nos.append(mural)
+    c.mostra(mural, t0 + 0.05, t1, pop=True)
+    for k, nome in enumerate(("praia-tropical", "noite-na-ilha", "ilha-nevada", "costa-rochosa")):
+        x, y = 170 + 380 * (k % 2), 380 + 240 * (k // 2)
+        _, w, _ = c.imagem(f"cenario-{nome}")
+        g, _ = c.bloco(f"cenario-{nome}", x, y, 340 / w, fundo=BRANCO, pad=8)
+        c.mostra(g, t0 + 0.3 + 0.2 * k, t1, pop=True)
+    for k, nome in enumerate(("menina-de-laco", "menino-de-bone", "marinheira")):
+        figura_solta(c, f"Quem joga {k + 1}", f"personagem-{nome}", 1080 + 60 * (k % 2), 450 + 175 * k, 320,
+                     t_fam + 0.25 * k, t1)
+    salvar(c, "o-mural")
+
+    # 3. Publicar é se quiser: dá para concluir a aula e seguir a jornada.
+    c, t0, t1 = cena("Se você quiser", "Você também pode clicar em Concluir aula", "sem publicar.")
+    titulo(c, [("Se você ", False), ("quiser", True)], t0 + 0.05, t1)
+    zappy_vivo(c, "pensando", 150, 420, 400, t0 + 0.05, t1)
+    larg = largura_comum(c, ["Publicar", "Concluir aula"], tam="g")
+    rotulo(c, "Publicar", "Publicar", 900, 480, t0 + 0.1, t1, estilo="acao", tam="g", largura=larg)
+    rotulo(c, "Ou", "Ou", 900, 640, t0 + 0.3, t1, estilo="escuro")
+    rotulo(c, "Concluir", "Concluir aula", 900, 800, t0 + 0.4, t1, estilo="termo", tam="g", largura=larg)
+    selo(c, "Publicar", 1210, 480, t0 + 0.8, t1, r=38)
+    selo(c, "Concluir", 1210, 800, t0 + 1.0, t1, r=38)
+    salvar(c, "se-voce-quiser")
+
+    # A pergunta da Debinha ("E para mostrar o jogo para alguém?") fica sobre a tela gravada: sozinha na coluna
+    # da direita, a cena nunca enche o quadro.
+
+    # 4. Quem recebe o link joga direto, no computador, com o teclado.
+    c, t0, t1 = cena("O link", "Quem receber o link", "com o teclado.")
+    t_tecl = p("com o teclado", t0)
+    titulo(c, [("Joga ", False), ("direto", True)], t0 + 0.05, t1)
+    rotulo(c, "Link", "Link de jogar", 330, 560, t0 + 0.05, t1, estilo="acao")
+    seta(c, "Abre", (500, 560), (600, 560), t0 + 0.3, t1)
+    tela = c.grupo("Computador", 640, 360, [c.rect("degrau", 0, 12, 560, 380, "#0B1B3A", rx=24),
+                                            c.rect("monitor", 0, 0, 560, 380, "#14213D", rx=24),
+                                            c.rect("pé", 240, 380, 80, 60, "#14213D", rx=8)], op=0)
+    c.nos.append(tela)
+    c.mostra(tela, t0 + 0.4, t1, pop=True)
+    jogo(c, 670, 390, 500, t0 + 0.7, t1, pop=False)
+    setas_do_teclado(c, 920, 940, 0.8, t_tecl, t1, apertos=(t_tecl + 0.4,))
+    salvar(c, "o-link")
+
+
 PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (2, 1): a2p1, (2, 2): a2p2, (2, 3): a2p3,
-          (2, 4): a2p4, (2, 5): a2p5, (2, 6): a2p6}
+          (2, 4): a2p4, (2, 5): a2p5, (2, 6): a2p6, (3, 1): a3p1, (3, 2): a3p2, (3, 3): a3p3, (3, 4): a3p4,
+          (3, 5): a3p5, (3, 6): a3p6, (3, 8): a3p8}
 PARTES[(AULA, PARTE)]()
