@@ -26,16 +26,25 @@ O=$(./comando.sh ia get_overview '{}')
 JA=$(echo "$O" | grep "^- \[t" | grep -o "\[c[a-z0-9]\{8,\}\] $VNOME [0-9]" | grep -o "c[a-z0-9]\{8,\}" | paste -sd, | sed 's/,/", "/g' || true)
 if [ -n "$JA" ]; then ./comando.sh ia remove_clips "{\"clip_ids\": [\"$JA\"], \"revision\": $(rev)}" | head -1; fi
 ./comando.sh acao salvar.mjs >/dev/null
-# O fim exato sai do projeto salvo: o resumo arredonda a 0,1 s, e a vinheta não cobre nada (encostada num clipe que
-# passa 0,03 s dela, iria para outra faixa).
-FIM=$(python -X utf8 -c "
-import json, sys
-d = json.load(open(sys.argv[1], encoding='utf8'))
-print(round(max(c['start'] + c['duration'] for c in d['clips']), 3))" "$PROJ")
 # A faixa da gravação da tela; numa parte toda em animação, a das animações de conceito (que vão no lugar da tela).
 O=$(./comando.sh ia get_overview '{}')
 TELA=$( (echo "$O" | grep "^- \[t" | grep "\] Tela "; echo "$O" | grep "^- \[t" | grep "\] Conceito · ") | head -1 | grep -o "^- \[t[a-z0-9]*\]" | grep -o "t[a-z0-9]*" || true)
 [ -n "$TELA" ] || { echo "vinheta: não achei a faixa da tela nem a das animações" >&2; exit 1; }
+# A vinheta encosta no fim da faixa da tela, não no do clipe mais longo: a música e o zoom passavam 0,4 s da tela e
+# ficava tela preta antes da vinheta (Jardim A1P5, 29/11/2026). O que passa desse fim (música, zoom, marcação) é
+# aparado até ele. O fim exato sai do projeto salvo: o resumo arredonda a 0,1 s, e a vinheta não cobre nada
+# (encostada num clipe que passa 0,03 s dela, iria para outra faixa).
+FIM=$(python -X utf8 -c "
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf8'))
+print(round(max(c['start'] + c['duration'] for c in d['clips'] if c['trackId'] == sys.argv[2]), 3))" "$PROJ" "$TELA")
+PASSAM=$(python -X utf8 -c "
+import json, sys
+d = json.load(open(sys.argv[1], encoding='utf8')); fim = float(sys.argv[2])
+print(' '.join(c['id'] for c in d['clips'] if c['start'] < fim - 0.05 and c['start'] + c['duration'] > fim + 0.005))" "$PROJ" "$FIM")
+for c in $PASSAM; do
+  ./comando.sh ia trim_clip "{\"clip_id\": \"$c\", \"end\": $FIM, \"revision\": $(rev)}" | head -1
+done
 # O volume da vinheta acompanha o da voz da parte (Helena, 27/11/2026: "o som dela tá muito alto, muito
 # desproporcional"): a vinheta do Cadê tinha -13,7 LUFS e a voz -24,7, 11 dB acima. Fica 1 dB abaixo da voz.
 lufs() { ffmpeg -hide_banner -nostats -i "$1" -af ebur128=framelog=quiet -f null - 2>&1 | grep -A2 "Integrated loudness" | grep -o "I: *-\?[0-9.]*" | grep -o "\-\?[0-9.]*$"; }

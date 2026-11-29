@@ -20,8 +20,10 @@ W, H = 1920, 1080
 # A Chave do Farol: "Paisagem verde com farol e veleiro" (28/11/2026), brilho 0,65 (o rio claro, (48, 202, 147), dava
 # 2,1 de contraste com o branco; com 0,65, 4,7). A pílula verde da reação ganha borda branca (kit_cena.FUNDOS_VERDES).
 # A Ilha do Farol: a ilha em silhueta roxa (29/11/2026), brilho 0,8 (a areia clara dava 3,1 de contraste com o branco;
-# com 0,8, 4,6).
-FUNDOS_DADOS = {"cade": ("cade.png", 0.93), "farol": ("farol.png", 0.65), "ilha": ("ilha.png", 0.8)}
+# com 0,8, 4,6). O Jardim Secreto: o jardim em silhueta coral (29/11/2026), brilho 0,62 (o caminho claro dava 2,0 de
+# contraste com o branco; com 0,62, 4,6).
+FUNDOS_DADOS = {"cade": ("cade.png", 0.93), "farol": ("farol.png", 0.65), "ilha": ("ilha.png", 0.8),
+                "jardim": ("jardim.png", 0.62)}
 CURSOS = {
     # Céu e jardim da capa: o azul, com folhinhas e flores.
     "cade": dict(topo="#3D6BE1", base="#3160D8", onda1="#5D88EE", onda2="#7FA1F3", escura1="#2A55C8",

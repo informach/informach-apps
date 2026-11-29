@@ -36,7 +36,9 @@ VERMELHO = "#E5484D"
 ESTILOS = {"termo": (BRANCO, TINTA), "acao": (AMARELO, TINTA), "reacao": (VERDE, BRANCO),
            "escuro": (NOITE, BRANCO), "aviso": (VERMELHO, BRANCO), "codigo": (NOITE, AMARELO)}
 TAM = {"g": 48, "m": 40, "p": 34}
-FUNDOS_VERDES = {"fundo-farol", "fundo-jardim"}
+FUNDOS_VERDES = {"fundo-farol"}
+# O Jardim Secreto tem o fundo coral (29/11/2026): ali é a pílula vermelha do aviso que some e ganha a borda branca.
+FUNDOS_VERMELHOS = {"fundo-jardim"}
 ALTURA = {"g": 108, "m": 92, "p": 78}
 LARG_MIN = {"g": 220, "m": 180, "p": 140}
 # A área livre da cena, à esquerda da apresentadora (x >= 1320 é dela), abaixo do título.
@@ -174,8 +176,11 @@ def rotulo(c, nome, texto, cx, cy, t0, t1=None, estilo="termo", tam="m", largura
     lh = fs * ENTRELINHA
     h += (len(linhas) - 1) * lh
     rx = min(h / 2, ALTURA[tam] / 2)
-    # No fundo verde (A Chave do Farol, O Jardim Secreto), a pílula verde da reação some: ganha borda branca.
-    borda = {"stroke": BRANCO, "sw": 5} if estilo == "reacao" and getattr(c, "fundo", "") in FUNDOS_VERDES else {}
+    # No fundo verde (A Chave do Farol), a pílula verde da reação some: ganha borda branca. No coral (O Jardim
+    # Secreto), a vermelha do aviso.
+    fundo = getattr(c, "fundo", "")
+    some = (estilo == "reacao" and fundo in FUNDOS_VERDES) or (estilo == "aviso" and fundo in FUNDOS_VERMELHOS)
+    borda = {"stroke": BRANCO, "sw": 5} if some else {}
     filhos = [c.rect("sombra", -w / 2, -h / 2 + 8, w, h, NOITE, rx=rx, op=18),
               c.rect("fundo", -w / 2, -h / 2, w, h, fill, rx=rx, **borda),
               c.texto("texto", "\n".join(linhas), 0, linha_de_base(c, fs) - (len(linhas) - 1) * lh / 2, fs, cor,
