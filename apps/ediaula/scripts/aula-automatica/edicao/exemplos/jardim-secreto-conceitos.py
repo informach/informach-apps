@@ -1,14 +1,17 @@
 """Cenas de O Jardim Secreto no kit aprovado (29/11/2026), o molde da Ilha do Farol: o fundo do curso (o jardim em
 silhueta coral que a Helena mandou, artes/fundo-jardim.png), título solto com marca-texto, cada coisa na palavra da
 fala, o Zappy de verdade e o jogo 2D desenhado com as artes do jogo (jardim_cena: o painel, o aventureiro, o regador,
-a flor fechada e a aberta, o aviso do alto do jogo). Substitui, na Aula 1, as cenas de jardim-conceitos.py (24/11).
+a flor fechada e a aberta, o aviso do alto do jogo) na Aula 1, e o jardim 3D na Aula 2 (o chão de grama em
+perspectiva e os renders de jardim-render-modelos.py: o aventureiro que anda, o regador, a flor fechada e a
+aberta). Substitui as cenas de jardim-conceitos.py (24/11). A capa do Passo a passo (A2P5, capa-caderno) é a primeira
+página do caderno do Jardim (passo-a-passo-do-projeto.pdf no sistema-zero).
 
 A missão do Faísca não monta blocos no vídeo (memória "Missão do posto"): as cenas mostram o que o jogo precisa
 fazer e em que aula da Chave do Farol a criança aprendeu, sem dica e sem quiz. No fim (Parte 5), as três etapas
 aparecem como três cartões com figuras (andar; o regador e a flor; um lugar novo), todas com o selo de feita. A frase
 que abre as Partes 2 a 4 ("Primeira etapa...") fica embaixo da capa: ali não tem cena.
 
-Debinha (Partes 1 e 3): enquanto ela fala, grande à esquerda (até x ~900), a cena usa só a coluna da direita
+Debinha e Dedé (Partes 1 e 3 de cada aula): enquanto falam, grande à esquerda (até x ~900), a cena usa só a coluna da direita
 (x ~1100), sem título.
 
 Uso: jardim-secreto-conceitos.py <aula> <parte> <base.edisvg> <pasta dos blocos> <pasta de saída (pecas da parte)>
@@ -38,7 +41,7 @@ FUNDO = "fundo-jardim"
 FIM_DA_CAPA = 3.0
 # A coluna da direita, livre da Debinha e da faixa da apresentadora (x 1320).
 COLUNA = 1100
-CHAVE = "curso-chave-do-farol"
+CHAVE, ILHA = "curso-chave-do-farol", "curso-ilha-do-farol"
 AVISO_INICIO = "Recolha o regador e leve o personagem até a flor."
 AVISO_PEGOU = "Você pegou o regador!"
 AVISO_FALTA = "Falta o regador! Volte e pegue."
@@ -125,10 +128,14 @@ def centro(sprite, w, arte):
 
 
 def setas_do_jogo(c, t0, t1, seguros=()):
-    """As quatro setas no canto de baixo do jogo, em cruz como no jogo pronto. seguros = [(seta, de, até), ...]:
-    a seta afunda enquanto está segura e ganha a moldura amarela."""
-    s = 0.8
+    """As quatro setas no canto de baixo do jogo 2D, em cruz como no jogo pronto."""
     cx, cy = tela(480, 525)
+    return setas_em_cruz(c, cx, cy, t0, t1, seguros)
+
+
+def setas_em_cruz(c, cx, cy, t0, t1, seguros=(), s=0.8):
+    """As quatro setas em cruz (cima em cima; esquerda, baixo e direita embaixo), com a de baixo em (cx, cy).
+    seguros = [(seta, de, até), ...]: a seta afunda enquanto está segura e ganha a moldura amarela."""
     passo = 104 * s
     lugares = {"cima": (cx, cy - passo * 0.95), "esq": (cx - passo, cy), "baixo": (cx, cy), "dir": (cx + passo, cy)}
     teclas = {}
@@ -181,12 +188,15 @@ def etapas(c, ativa, t0, t1, feitas=(), t_feitas=None):
         selo(c, f"Etapa {n} · feita", ETAPAS[n - 1][0] + 128, y1 - 20, t_feitas or t0 + 0.7, t1)
 
 
-def onde_aprendeu(c, t0, t1, itens, t_volte):
-    """A arte da capa da Chave do Farol e, ao lado, as pílulas da aula e das partes, cada uma na sua palavra.
+def onde_aprendeu(c, t0, t1, itens, t_volte, arte=CHAVE, t_curso=None):
+    """A arte da capa do curso base (a Chave do Farol na Aula 1, a Ilha do Farol na Aula 2) e, ao lado, as pílulas da aula e das partes, cada uma na sua palavra.
     itens = [(tempo, texto, estilo), ...]. No "volte lá", a seta volta para a capa."""
     titulo(c, [("Você já ", False), ("aprendeu", True)], t0 + 0.05, t_volte - 0.05)
     titulo(c, [("Volte ", False), ("lá", True)], t_volte, t1)
-    arte_do_curso(c, CHAVE, 110, 380, 520, t0 + 0.1, t1)
+    arte_do_curso(c, arte, 110, 380, 520, t0 + 0.1, t1)
+    # No nome do curso, o selo na capa: sem ele, a cena ficava mais de 4 s parada antes da primeira pílula.
+    if t_curso is not None:
+        selo(c, "Este curso", 620, 400, t_curso, t1)
     larg = 580
     y = 400
     for k, (t, texto, estilo) in enumerate(itens):
@@ -563,5 +573,359 @@ def a1p5():
     salvar(c, "proxima-aula")
 
 
-PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (1, 5): a1p5}
+# ── Aula 2 (o jardim em 3D) ────────────────────────────────────────────────────────────────────────────────
+# O chão de grama em perspectiva e os renders (jardim-render-modelos.py), em (px, py, s) com os pés no lugar.
+P3, R3, F3 = jc.P3, jc.R3, jc.F3
+# O chão de grama escura, como na Ilha: no verde claro do jardim_cena, o regador azul e a flor rosa sumiam
+# (contraste abaixo de 1,5 em 64% e 73% deles).
+jc.GRAMA, jc.GRAMA_BORDA = "#3E8E5A", "#2F7347"
+# Onde o aventureiro pára: encostando no regador (na frente dele) e na frente da flor.
+NO_R3, NA_F3 = (560, 740, 0.42), (860, 880, 0.5)
+AVISO3D = (132, 322, 1268, 414)
+
+
+def missao_3d(c, t0, t1, t_pegar, t_chegar):
+    """O jogo 3D pronto: o aventureiro pega o regador (que some) e chega na flor, que floresce."""
+    jc.chao3d(c, t0 + 0.05, t1)
+    t_pega = t_pegar + 0.8
+    t_chegar = max(t_chegar, t_pega + 0.1)
+    t_abre = max(t_chegar + 0.5, min(t_chegar + 0.9, t1 - 0.5))
+    r = jc.regador3d(c, t0 + 0.15, t_pega, t1)
+    pega(c, r, t_pega)
+    jc.flor3d(c, t0 + 0.2, t_abre, t1)
+    jc.personagem3d(c, "Aventureiro", t0 + 0.2, t1, [(t_pegar, t_pega, P3, NO_R3), (t_chegar, t_abre, NO_R3, NA_F3)])
+    raios(c, "Abriu", F3[0], 690, 170, t_abre + 0.1, t1)
+    return t_abre
+
+
+def a2p1():
+    """Jardim A2P1: o título sobre o jogo (2D na Aula 1, agora 3D), a mesma missão no 3D, a pergunta do Dedé, a
+    tecla R, quem programa é você e onde você aprendeu (Ilha do Farol)."""
+    # 1. O título O Jardim Secreto sobre o jogo (o roteiro pede): a tela plana da Aula 1 e o jardim em 3D.
+    c, t0, t1 = cena("O Jardim Secreto", "Na Aula 1", "em três dimensões!")
+    t_duas = p("em duas dimensões", t0)
+    t_agora = p("Agora o jardim ganhou", t_duas)
+    t_tres = p("em três dimensões", t_agora)
+    titulo(c, [("O Jardim ", False), ("Secreto", True)], t0 + 0.05, t_agora - 0.05)
+    titulo(c, [("Em três ", False), ("dimensões", True)], t_agora, t1)
+    painel2d(c, t0 + 0.05, t_agora - 0.05)
+    regador2d(c, t0 + 0.15, None, t_agora - 0.05)
+    flor2d(c, t0 + 0.15, None, t_agora - 0.05)
+    personagem2d(c, t0 + 0.2, t_agora - 0.05, [(t0, *PERSONAGEM_2D[:2])])
+    rotulo(c, "2D", "2D", 660, 900, t_duas, t_agora - 0.05, estilo="acao", tam="g")
+    arte_do_curso(c, "curso-jardim", 150, 340, 1000, t_agora, t1)
+    seta(c, "Profundidade", (420, 860), (700, 560), t_agora + 0.4, t1)
+    rotulo(c, "3D", "3D", 1000, 880, t_tres, t1, estilo="acao", tam="g")
+    salvar(c, "o-jardim-secreto")
+
+    # 2. A missão continua a mesma: pegar o regador e chegar na flor, agora pelo chão.
+    c, t0, t1 = cena("A missão", "A missão continua a mesma", "para ela abrir.")
+    t_pegar = p("pegar o regador", t0)
+    t_chegar = p("chegar até a flor", t_pegar)
+    titulo(c, [("A mesma ", False), ("missão", True)], t0 + 0.05, t_pegar - 0.05)
+    titulo(c, [("Pegue o ", False), ("regador", True)], t_pegar, t_chegar - 0.05)
+    titulo(c, [("Chegue na ", False), ("flor", True)], t_chegar, t1)
+    missao_3d(c, t0, t1, t_pegar, t_chegar)
+    salvar(c, "a-missao")
+
+    # 3. A pergunta do Dedé (o regador está no mesmo lugar do 2D?), na coluna da direita e sem título; depois, isso
+    # a criança descobre jogando, e outra partida é a tecla R.
+    c, t0, t1 = cena("Será?", "o regador está no mesmo lugar", "toque na tecla R.", recua=0.6)
+    t_deixo = p("Isso eu deixo", t0)
+    t_outra = p("Para começar outra partida", t_deixo)
+    t_r = p("tecla R", t_outra)
+    figura_solta(c, "Regador 2D · Dedé", "regador-azul", 990, 480, 210, t0 + 0.1, t_deixo - 0.05)
+    seta(c, "Para o 3D", (1060, 590), (1110, 650), t0 + 0.6, t_deixo - 0.05)
+    figura_solta(c, "Regador 3D · Dedé", "regador-3d", 1140, 790, 320, t0 + 0.9, t_deixo - 0.05)
+    rotulo(c, "Dúvida", "?", 1195, 400, t0 + 1.2, t_deixo - 0.05, estilo="escuro", tam="g")
+    t0 = t_deixo
+    titulo(c, [("Descubra ", False), ("jogando", True)], t0 + 0.05, t_outra - 0.05)
+    titulo(c, [("Outra ", False), ("partida", True)], t_outra, t1)
+    jc.chao3d(c, t0 + 0.05, t1)
+    jc.regador3d(c, t0 + 0.15, None, t1)
+    jc.flor3d(c, t0 + 0.15, None, t1)
+    jc.personagem3d(c, "Aventureiro", t0 + 0.2, t1, [(t0, NA_F3), (t_r + 0.15, t_r + 0.9, NA_F3, P3)])
+    zappy_vivo(c, "pensando", 1040, 400, 200, t0 + 0.2, t_outra - 0.05)
+    r = tecla(c, "Tecla R", 1160, 940, rotulo="R", s=1.8, cor="#7A2E2A")
+    c.mostra(r, t_outra + 0.1, t1)
+    aperta(c, r, [t_r + 0.05], s=1.8)
+    moldura(c, "Tecla R", 1160 - 100, 940 - 94, 1160 + 100, 940 + 94, t_r - 0.05, t1, piscadas=1)
+    salvar(c, "outra-partida")
+
+    # 4. Como na Aula 1, quem programa é você; em cada parte, eu mostro e você programa.
+    c, t0, t1 = cena("Quem programa", "Como na Aula 1", "você programa no Estúdio.")
+    t_quem = p("quem programa é você", t0)
+    t_cada = p("Em cada parte", t_quem)
+    t_mostro = p("eu mostro", t_cada)
+    t_voce = p("e você programa", t_mostro)
+    titulo(c, [("Como na ", False), ("Aula 1", True)], t0 + 0.05, t_quem - 0.05)
+    titulo(c, [("Quem programa é ", False), ("você", True)], t_quem, t_cada - 0.05)
+    titulo(c, [("Em cada ", False), ("parte", True)], t_cada, t1)
+    zappy_vivo(c, "falando", 150, 400, 330, t0 + 0.1, t_cada - 0.05)
+    figura_solta(c, "Você", "menina-de-laco", 920, 560, 480, t_quem, t_cada - 0.05)
+    rotulo(c, "Você programa", "Você programa", 920, 830, t_quem + 0.2, t_cada - 0.05, estilo="acao")
+    arte_do_curso(c, "curso-jardim", 130, 420, 480, t_cada + 0.1, t1)
+    rotulo(c, "Eu mostro", "Eu mostro", 370, 770, t_mostro + 0.15, t1, estilo="termo")
+    seta(c, "Depois você", (650, 560), (760, 560), t_voce - 0.2, t1)
+    figura_solta(c, "Você · Estúdio", "menina-de-laco", 1000, 560, 440, t_voce, t1)
+    rotulo(c, "Você programa · 2", "Você programa", 1000, 800, t_voce + 0.15, t1, estilo="acao")
+    salvar(c, "quem-programa")
+
+    # 5. Tudo o que precisa, aprendeu na Ilha do Farol; a aula de cada coisa; é só voltar lá.
+    c, t0, t1 = cena("Você já sabe", "Tudo o que você precisa", "é só voltar lá.")
+    t_ilha = p("Ilha do Farol", t0)
+    t_digo = p("eu digo em qual aula", t_ilha)
+    t_voltar = p("é só voltar lá", t_digo)
+    titulo(c, [("Você já ", False), ("sabe", True)], t0 + 0.05, t_digo - 0.05)
+    titulo(c, [("Em qual ", False), ("aula", True)], t_digo, t_voltar - 0.05)
+    titulo(c, [("É só ", False), ("voltar lá", True)], t_voltar, t1)
+    arte_do_curso(c, ILHA, 110, 380, 560, t0 + 0.1, t1)
+    selo(c, "Já aprendeu", 640, 400, t_ilha + 0.1, t1)
+    larg = largura_comum(c, ["Aula 1", "Aula 2", "Aula 3"])
+    for k in range(3):
+        rotulo(c, f"Aula {k + 1}", f"Aula {k + 1}", 1000, 450 + 150 * k, t_digo + 0.2 + 0.25 * k, t1, estilo="acao",
+               largura=larg)
+    moldura(c, "Uma aula", 1000 - larg / 2 - 16, 600 - 62, 1000 + larg / 2 + 16, 600 + 62, t_digo + 1.0, t1,
+            piscadas=2)
+    seta(c, "Voltar lá", (860, 600), (720, 600), t_voltar + 0.1, t1)
+    salvar(c, "voce-ja-sabe")
+
+
+def a2p2():
+    """Jardim A2P2: andar pelo chão (segura e anda para cada lado, solta e para), recolher o regador e onde você
+    aprendeu (Ilha do Farol, Aulas 1 e 2)."""
+    c, t0, t1 = cena("Andar pelo chão", "Nesta etapa, o seu jogo precisa fazer duas coisas", "quando solta, ele para.")
+    t_prim = p("Primeira", t0)
+    t_quando = p("quando você segura uma seta", t_prim)
+    t_solta = p("e quando solta", t_quando)
+    titulo(c, [("Duas ", False), ("coisas", True)], t0 + 0.05, t_prim - 0.05)
+    titulo(c, [("1. Andar pelo ", False), ("chão", True)], t_prim, t_solta - 0.05)
+    titulo(c, [("Solta e ", False), ("para", True)], t_solta, t1)
+    jc.chao3d(c, t0 + 0.05, t1)
+    jc.regador3d(c, t0 + 0.15, None, t1)
+    jc.flor3d(c, t0 + 0.15, None, t1)
+    # Para a direita, para o fundo (cima) e para a esquerda, cada seta segura no seu trecho; ao soltar, ele para.
+    a = t_quando + 0.3
+    d = max(0.6, (t_solta - a - 0.3) / 3)
+    pontos = [P3, (800, 980, 0.5), (800, 760, 0.42), (430, 760, 0.42)]
+    caminho, seguros = [], []
+    for k, nome in enumerate(("dir", "cima", "esq")):
+        ta = a + k * (d + 0.15)
+        caminho.append((ta, ta + d, pontos[k], pontos[k + 1]))
+        seguros.append((nome, ta, ta + d))
+    jc.personagem3d(c, "Aventureiro", t0 + 0.2, t1, caminho)
+    setas_em_cruz(c, 1185, 495, t_prim + 0.2, t1, seguros, s=0.75)
+    salvar(c, "andar-pelo-chao")
+
+    c, t0, t1 = cena("Recolher o regador", "Segunda: quando o personagem encosta no regador",
+                     "um aviso conta que ele pegou.")
+    t_some = p("o regador some", t0)
+    t_aviso = p("e um aviso conta", t_some)
+    titulo(c, [("2. Recolher o ", False), ("regador", True)], t0 + 0.05, t1)
+    jc.chao3d(c, t0 + 0.05, t1)
+    jc.flor3d(c, t0 + 0.15, None, t1)
+    r = jc.regador3d(c, t0 + 0.15, t_some + 0.1, t1)
+    pega(c, r, t_some + 0.1)
+    jc.personagem3d(c, "Aventureiro", t0 + 0.2, t1, [(min(t0 + 0.4, t_some - 0.6), t_some, P3, NO_R3)])
+    jc.aviso3d(c, [(t0 + 0.1, AVISO_INICIO), (t_aviso, AVISO_PEGOU)], t1)
+    moldura(c, "Aviso", *AVISO3D, t_aviso + 0.05, t1, piscadas=2)
+    salvar(c, "recolher-o-regador")
+
+    c, t0, t1 = cena("Onde você aprendeu", "Você já sabe fazer as duas coisas", "volte lá.")
+    t_ilha = p("Ilha do Farol", t0)
+    t_a1 = p("Aula 1", t_ilha)
+    t_p1 = p("Faça o personagem andar", t_a1)
+    t_a2 = p("na Aula 2", t_p1)
+    t_p2 = p("Recolha a chave", t_a2)
+    t_volte = p("volte lá", t_p2)
+    onde_aprendeu(c, t0, t1, [(t_a1, "Aula 1", "acao"), (t_p1, "Faça o personagem andar", "termo"),
+                              (t_a2, "Aula 2", "acao"), (t_p2, "Recolha a chave", "termo")], t_volte, arte=ILHA,
+                  t_curso=t_ilha)
+    salvar(c, "onde-aprendeu")
+
+
+def a2p3():
+    """Jardim A2P3: as quatro coisas (o jogo lembra, sem o regador, com o regador, abre uma vez só), a pergunta do
+    Dedé e onde você aprendeu (Ilha do Farol, Aulas 2 e 3)."""
+    # 1. Quatro coisas; a primeira: o jogo lembra (não, vira sim quando o regador some; no começo, não).
+    c, t0, t1 = cena("O jogo lembra", "Nesta etapa, o seu jogo precisa fazer quatro coisas", "ele ainda não pegou.")
+    t_prim = p("Primeira", t0)
+    t_comeco = p("No começo da partida", t_prim)
+    t_ainda = p("ainda não pegou", t_comeco)
+    titulo(c, [("Quatro ", False), ("coisas", True)], t0 + 0.05, t_prim - 0.05)
+    titulo(c, [("1. O jogo ", False), ("lembra", True)], t_prim, t_comeco - 0.05)
+    titulo(c, [("No ", False), ("começo", True)], t_comeco, t1)
+    larg = largura_comum(c, ["1", "2", "3", "4"], tam="g", estilo="acao")
+    for k in range(4):
+        rotulo(c, f"Coisa {k + 1}", str(k + 1), 300 + 220 * k, 640, t0 + 0.3 + 0.25 * k, t_prim - 0.05,
+               estilo="acao", tam="g", largura=larg)
+    variavel(c, "Código · temRegador", "temRegador", 440, 640, [], w=640, t0=t_prim + 0.1, t1=t1, cor_nome=TINTA)
+    t_sim = t_prim + 1.5
+    valores = [(t_prim + 0.35, "não"), (t_sim, "sim"), (t_comeco + 0.1, "não")]
+    for k, (t, texto) in enumerate(valores):
+        fim = valores[k + 1][0] if k + 1 < len(valores) else t1 - 0.12
+        v = c.texto(f"Código · temRegador · valor {k + 1}", texto, 440, 662, 64, TINTA, ancora="middle", op=0)
+        c.nos.append(v)
+        c.mostra(v, t, fim, pop=True)
+    r = figura_solta(c, "Regador · memória", "regador-3d", 1000, 640, 420, t_prim + 0.2, t_sim, pop=False)
+    pega(c, r, t_sim)
+    raios(c, "Pegou", 440, 640, 360, t_sim + 0.05, t_comeco - 0.1, n=12)
+    figura_solta(c, "Regador · começo", "regador-3d", 1000, 640, 420, t_comeco + 0.1, t1)
+    selo(c, "Ainda não", 1170, 520, t_ainda, t1, ok=False)
+    salvar(c, "o-jogo-lembra")
+
+    # 2. Sem o regador: a flor continua fechada e o aviso diz o que falta.
+    c, t0, t1 = cena("Sem o regador", "Segunda: sem o regador", "o aviso diz o que falta.")
+    t_fechada = p("a flor continua fechada", t0)
+    t_aviso = p("e o aviso diz", t_fechada)
+    titulo(c, [("2. Sem o ", False), ("regador", True)], t0 + 0.05, t1)
+    jc.chao3d(c, t0 + 0.05, t1)
+    jc.regador3d(c, t0 + 0.15, None, t1)
+    jc.flor3d(c, t0 + 0.15, None, t1)
+    jc.personagem3d(c, "Aventureiro", t0 + 0.2, t1, [(t0 + 0.3, max(t_fechada, t0 + 1.3), P3, NA_F3)])
+    jc.aviso3d(c, [(t0 + 0.1, AVISO_INICIO), (t_aviso, AVISO_FALTA)], t1)
+    selo(c, "Fechada", 1130, 560, t_fechada + 0.1, t1, ok=False)
+    moldura(c, "Aviso", *AVISO3D, t_aviso + 0.05, t1, piscadas=2)
+    salvar(c, "sem-o-regador")
+
+    # 3. Com o regador: a flor floresce e o aviso comemora.
+    c, t0, t1 = cena("Com o regador", "Terceira: com o regador", "e o aviso comemora.")
+    t_floresce = p("a flor floresce", t0)
+    t_comemora = p("e o aviso comemora", t_floresce)
+    titulo(c, [("3. Com o ", False), ("regador", True)], t0 + 0.05, t1)
+    jc.chao3d(c, t0 + 0.05, t1)
+    t_pega = t0 + 0.6
+    t_aberta = max(t_floresce, t_pega + 1.0)
+    r = jc.regador3d(c, t0 + 0.15, t_pega, t1)
+    pega(c, r, t_pega)
+    jc.flor3d(c, t0 + 0.15, t_aberta, t1)
+    jc.personagem3d(c, "Aventureiro", t0 + 0.2, t1, [(t0 + 0.2, t_pega, (470, 800, 0.44), NO_R3),
+                                                     (t_pega + 0.05, t_aberta, NO_R3, NA_F3)])
+    jc.aviso3d(c, [(t0 + 0.1, AVISO_INICIO), (t_pega, AVISO_PEGOU), (t_comemora, AVISO_ABRIU)], t1)
+    raios(c, "Abriu", F3[0], 690, 170, t_aberta + 0.1, t1)
+    moldura(c, "Aviso", *AVISO3D, t_comemora + 0.05, t1, piscadas=2)
+    salvar(c, "com-o-regador")
+
+    # 4. A pergunta do Dedé (voltar na flor depois que ela abriu), na coluna da direita e sem título; depois, a
+    # quarta: a flor continua aberta e não floresce de novo.
+    c, t0, t1 = cena("Uma vez só", "o personagem voltar na flor", "Ela abre uma vez só.", recua=0.6)
+    t_abriu = p("depois que ela abriu", t0)
+    t_quarta = p("Essa é a quarta", t_abriu)
+    t_continua = p("a flor continua aberta", t_quarta)
+    t_uma = p("Ela abre uma vez só", t_continua)
+    figura_solta(c, "Aventureiro · Dedé", "aventureiro-parado", 990, 520, 260, t0 + 0.1, t_quarta - 0.05)
+    seta(c, "Volta", (1050, 700), (1100, 740), t0 + 0.5, t_quarta - 0.05)
+    figura_solta(c, "Flor aberta · Dedé", "flor-3d-aberta", 1160, 800, 300, t0 + 0.3, t_quarta - 0.05)
+    rotulo(c, "Dúvida", "?", 1190, 460, t_abriu, t_quarta - 0.05, estilo="escuro", tam="g")
+    t0 = t_quarta
+    titulo(c, [("4. Continua ", False), ("aberta", True)], t0 + 0.05, t_uma - 0.05)
+    titulo(c, [("Abre uma ", False), ("vez só", True)], t_uma, t1)
+    jc.chao3d(c, t0 + 0.05, t1)
+    aberta = jc.no_chao(c, "Flor aberta", "flor-3d-aberta", *F3)
+    jc.vis(c, aberta, [(t0 + 0.1, t1)])
+    t_volta = max(t_continua, t0 + 2.2)
+    jc.personagem3d(c, "Aventureiro", t0 + 0.2, t1, [(t0 + 0.2, t0 + 1.1, NA_F3, (450, 960, 0.5)),
+                                                     (t0 + 1.3, t_volta, (450, 960, 0.5), NA_F3)])
+    selo(c, "Continua aberta", 1130, 560, t_volta + 0.05, t1)
+    salvar(c, "uma-vez-so")
+
+    c, t0, t1 = cena("Onde você aprendeu", "Você aprendeu tudo isso na Ilha do Farol", "volte lá.")
+    t_guardar = p("que pegou a chave", t0) - 0.5  # a transcrição junta "aguardar"
+    t_farol = p("o farol que confere a chave", t_guardar)
+    t_acende = p("e acende uma vez só", t_farol)
+    t_volte = p("volte lá", t_acende)
+    onde_aprendeu(c, t0, t1, [(t_guardar, "Aula 2", "acao"), (t_guardar + 0.2, "Guardar que pegou a chave", "termo"),
+                              (t_farol, "Aula 3", "acao"), (t_acende, "Acende uma vez só", "termo")], t_volte,
+                  arte=ILHA, t_curso=p("Ilha do Farol", t0))
+    salvar(c, "onde-aprendeu")
+
+
+def a2p4():
+    """Jardim A2P4: o regador indo para outro lugar do chão ao alcance, os dois testes e onde você aprendeu (Ilha
+    do Farol, Aula 3)."""
+    from ilha_cena import percurso
+    c, t0, t1 = cena("Outro lugar", "Nesta etapa, escolha outro lugar no chão", "consiga chegar.")
+    t_outro = p("escolha outro lugar", t0)
+    t_chegar = p("o personagem consiga chegar", t_outro)
+    titulo(c, [("Outro ", False), ("lugar", True)], t0 + 0.05, t_chegar - 0.05)
+    titulo(c, [("Aonde ele ", False), ("chega", True)], t_chegar, t1)
+    jc.chao3d(c, t0 + 0.05, t1)
+    jc.flor3d(c, t0 + 0.15, None, t1)
+    novo = (700, 870, 0.4)
+    t_muda0, t_muda1 = t_outro + 0.3, t_outro + 1.3
+    t_pega = max(t_muda1 + 1.0, min(t_chegar + 1.2, t1 - 0.3))
+    r = jc.regador3d(c, t0 + 0.15, t_pega, t1)
+    # Uma trilha por propriedade: a mudança de lugar e o "pegou" (cresce enquanto some) no mesmo percurso.
+    percurso(c, r, "regador-3d", [(t_muda0, R3, None), (t_muda1, novo, SUAVE), (t_pega - 0.3, novo, SUAVE),
+                                  (t_pega, (novo[0], novo[1], novo[2] * 1.35), None)])
+    trilha(c, "Lugar novo", (R3[0], R3[1] - 70), (R3[0] + 120, R3[1] + 20), (novo[0], novo[1] - 70), t_muda0, t1, n=8)
+    jc.personagem3d(c, "Aventureiro", t0 + 0.2, t1, [(t_chegar, t_pega, P3, (630, 910, 0.46))])
+    selo(c, "Chegou", novo[0] + 110, novo[1] - 160, t_pega + 0.05, t1)
+    salvar(c, "outro-lugar")
+
+    c, t0, t1 = cena("Os dois casos", "Depois teste de novo os dois casos", "a flor floresce.")
+    t_sem = p("sem o regador", t0)
+    t_com = p("com ele", t_sem)
+    titulo(c, [("Os dois ", False), ("casos", True)], t0 + 0.05, t1)
+    cartao(c, "Sem o regador", 120, 340, 640, 960, t0 + 0.1, t1)
+    cartao(c, "Com o regador", 700, 340, 1220, 960, t0 + 0.25, t1)
+    figura_solta(c, "Regador · sem", "regador-3d", 250, 460, 200, t_sem, t1)
+    selo(c, "Sem", 340, 420, t_sem + 0.2, t1, ok=False, r=40)
+    figura_solta(c, "Flor fechada · sem", "flor-3d-fechada", 400, 680, 300, t_sem + 0.1, t1)
+    rotulo(c, "Fechada", "Fechada", 380, 900, t_sem + 0.4, t1, estilo="escuro")
+    figura_solta(c, "Regador · com", "regador-3d", 830, 460, 200, t_com, t1)
+    selo(c, "Com", 920, 420, t_com + 0.2, t1, r=40)
+    figura_solta(c, "Flor aberta · com", "flor-3d-aberta", 980, 680, 300, t_com + 0.1, t1)
+    raios(c, "Floresceu", 980, 660, 160, t_com + 0.4, t1)
+    rotulo(c, "Aberta", "Aberta", 960, 900, t_com + 0.4, t1, estilo="reacao")
+    salvar(c, "os-dois-casos")
+
+    c, t0, t1 = cena("Onde você aprendeu", "Você aprendeu a mudar o lugar de um objeto", "volte lá.")
+    t_ilha = p("Ilha do Farol", t0)
+    t_aula = p("Aula 3", t_ilha)
+    t_parte = p("Escolha seu esconderijo", t_aula)
+    t_volte = p("volte lá", t_parte)
+    onde_aprendeu(c, t0, t1, [(t_aula, "Aula 3", "acao"), (t_parte, "Escolha seu esconderijo e teste de verdade",
+                                                            "termo")], t_volte, arte=ILHA, t_curso=t_ilha)
+    salvar(c, "onde-aprendeu")
+
+
+def a2p5():
+    """Jardim A2P5: missão cumprida (o jardim 3D com a flor aberta, o roteiro pede), as duas aulas feitas e a capa
+    do Passo a passo do projeto (no fim da Aula 1)."""
+    c, t0, t1 = cena("Missão cumprida", "Missão cumprida", "está completa.")
+    t_com = p("Com as duas aulas", t0)
+    t_completa = p("está completa", t_com)
+    titulo(c, [("Missão ", False), ("cumprida!", True)], t0 + 0.05, t_com - 0.05)
+    titulo(c, [("Missão ", False), ("completa", True)], t_com, t1)
+    jc.chao3d(c, t0 + 0.05, t_com - 0.05)
+    jc.flor3d(c, t0 + 0.1, t0 + 0.5, t_com - 0.05)
+    jc.personagem3d(c, "Aventureiro", t0 + 0.15, t_com - 0.05, [(t0, NA_F3)])
+    raios(c, "Abriu", F3[0], 690, 170, t0 + 0.6, t_com - 0.05)
+    # As duas aulas: o jardim 2D e o 3D, cada um com o selo.
+    arte_do_curso(c, "jardim-acolhedor", 120, 400, 520, t_com, t1)
+    arte_do_curso(c, "curso-jardim", 700, 400, 520, t_com + 0.2, t1)
+    rotulo(c, "2D", "2D", 380, 800, t_com + 0.3, t1, estilo="acao", tam="g")
+    rotulo(c, "3D", "3D", 960, 800, t_com + 0.45, t1, estilo="acao", tam="g")
+    selo(c, "Aula 1 feita", 620, 420, t_completa, t1)
+    selo(c, "Aula 2 feita", 1200, 420, t_completa + 0.2, t1)
+    salvar(c, "missao-cumprida")
+
+    c, t0, t1 = cena("Passo a passo", "Se quiser conferir", "no fim da Aula 1.")
+    t_passo = p("o Passo a passo do projeto", t0)
+    t_fim = p("no fim da Aula 1", t_passo)
+    titulo(c, [("Passo a passo do ", False), ("projeto", True)], t0 + 0.05, t_fim - 0.05)
+    titulo(c, [("No fim da ", False), ("Aula 1", True)], t_fim, t1)
+    _, w, _ = c.imagem("capa-caderno")
+    capa, _ = c.bloco("capa-caderno", 200, 320, 440 / w, fundo=jc.BRANCO, pad=12)
+    c.mostra(capa, t0 + 0.1, t1, pop=True)
+    zappy_vivo(c, "pensando", 820, 520, 300, t0 + 0.3, t_fim - 0.05)
+    moldura(c, "Passo a passo", 188, 308, 664, 958, t_passo, t_fim + 0.6, piscadas=2)
+    rotulo(c, "Aula 1", "Aula 1", 960, 600, t_fim, t1, estilo="acao", tam="g")
+    seta(c, "Fim da Aula 1", (820, 600), (700, 600), t_fim + 0.2, t1)
+    salvar(c, "passo-a-passo")
+
+
+PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (1, 5): a1p5,
+          (2, 1): a2p1, (2, 2): a2p2, (2, 3): a2p3, (2, 4): a2p4, (2, 5): a2p5}
 PARTES[(AULA, PARTE)]()

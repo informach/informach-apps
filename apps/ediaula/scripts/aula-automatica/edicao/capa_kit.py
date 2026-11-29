@@ -79,6 +79,10 @@ CW = min(LARG_MAX, max(700, largura_card(precisa)))
 M = margem_card(CW)
 linhas, tam1 = encaixar_texto(c, linha1, tam, CW - 2 * M) if linha1 else ([], tam)
 yk = 196 + len(linhas) * tam * ENTRELINHA_MARCA
+# Título em mais de uma linha: um respiro a mais antes do marca-texto, que encostava na vírgula de "desafio, com"
+# (Jardim A2P1, "O mesmo desafio, com profundidade", 29/11/2026).
+if len(linhas) > 1:
+    yk += 0.18 * tam
 CH = round(yk + caixa_marca(c, tam)[1] + 52)
 CY = 992 - CH
 filhos = [c.rect("degrau", 0, 9, CW, CH, "#075A3D", rx=36), c.rect("fundo", 0, 0, CW, CH, "#0B7A54", rx=36),
