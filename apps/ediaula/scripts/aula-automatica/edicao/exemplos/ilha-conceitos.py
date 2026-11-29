@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from edisvg_cena import AMARELO, BRANCO, NOITE, SUAVE, TINTA, VAIVEM, Cena, mao_toque, nid  # noqa: E402
-from ilha_cena import Personagem, aperta, balao_pensa, camera, chao, no_chao, olho, tecla  # noqa: E402
+from ilha_cena import Personagem, aperta, balao_pensa, camera, chao, mao, no_chao, olho, tecla, variavel  # noqa: E402
 from kit_cena import (  # noqa: E402
     anel,
     balao_fala,
@@ -25,6 +25,7 @@ from kit_cena import (  # noqa: E402
     selo,
     seta,
     titulo,
+    trilha,
 )
 from tempos_da_voz import Voz  # noqa: E402
 from zappy_kit import zappy_vivo  # noqa: E402
@@ -558,5 +559,653 @@ def a1p4():
     salvar(c, "na-proxima-aula")
 
 
-PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4}
+# ── Aula 2 ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def chao_grama(c, t0, t1=None):
+    """O chão em perspectiva, de grama escura: a chave dourada sumia no chão de areia (contraste abaixo de 1,5)."""
+    return chao(c, t0, t1, cor="#3E8E5A", borda="#2F7347")
+
+
+def caixa_var(c, nome, rot, cx, cy, valores, t0, t1, w=400):
+    """A variável desenhada (aba laranja com o nome, o valor dentro). valores = [(t, texto), ...]; o último sai um
+    pouco antes da caixa, para não sobrar texto sem a caixa atrás no último quadro."""
+    # O nome e os valores (temChave, falso, verdadeiro) são do código: os nós vão como "Código", que pode começar
+    # com minúscula.
+    g = variavel(c, f"Código · {nome}", rot, cx, cy, [], w=w, t0=t0, t1=t1, cor_nome=TINTA)
+    for k, (t, texto) in enumerate(valores):
+        fim = valores[k + 1][0] if k + 1 < len(valores) else t1 - 0.12
+        v = c.texto(f"Código · {nome} · valor {k + 1}", texto, cx, cy + 22, 60, TINTA, ancora="middle", op=0)
+        c.nos.append(v)
+        c.mostra(v, t, fim, pop=True)
+    return g
+
+
+def tela_2d(c, x, y, w, h, t0, t1):
+    """A tela do jogo 2D: um cartão claro, plano (sem profundidade)."""
+    # Azul-escuro: a chave dourada sumia num cartão claro (contraste abaixo de 1,5).
+    g = c.grupo("Tela 2D", x, y, [c.rect("degrau", 0, 10, w, h, "#183A5E", rx=24),
+                                   c.rect("tela", 0, 0, w, h, "#24507E", rx=24, stroke=BRANCO, sw=6)], op=0)
+    c.nos.append(g)
+    c.mostra(g, t0, t1, pop=True)
+    return g
+
+
+def eixos(c, ox, oy, t_x, t_y, t_z, t1, comp=300):
+    """Os três sentidos a partir de (ox, oy): x para o lado, y para cima, z para a frente (na diagonal, como a
+    profundidade), cada um com o seu rótulo de código, na palavra dele."""
+    for nome, t, fim, (lx, ly) in (("x", t_x, (ox + comp, oy), (ox + comp + 50, oy)),
+                                  ("y", t_y, (ox, oy - comp), (ox, oy - comp - 60)),
+                                  ("z", t_z, (ox - comp * 0.62, oy + comp * 0.62),
+                                   (ox - comp * 0.62 - 50, oy + comp * 0.62 + 30))):
+        seta(c, f"Sentido {nome}", (ox, oy), fim, t, t1)
+        rotulo(c, f"Eixo {nome}", nome, lx, ly, t + 0.25, t1, estilo="codigo")
+
+
+def palmas(c, cx, cy, t0, t1, t_toca, s=1.0):
+    """As duas mãos se aproximando; em t_toca elas se tocam e sai o "Plá!" com os raios."""
+    esq = mao(c, "Mão esquerda", cx - 220 * s, cy, s=s)
+    dir_ = mao(c, "Mão direita", cx + 220 * s, cy, espelho=True, s=s)
+    for g, sinal in ((esq, -1), (dir_, 1)):
+        c.mostra(g, t0, t1)
+        x0 = g["transform"]["x"]
+        c.trilha(g, "x", [(t0 + 0.3, x0, SUAVE), (t_toca - 0.5, cx + sinal * 120 * s, SUAVE),
+                         (t_toca - 0.2, cx + sinal * 150 * s, SUAVE), (t_toca, cx + sinal * 62 * s, None),
+                         (t_toca + 0.25, cx + sinal * 100 * s, SUAVE)])
+    raios(c, "Plá", cx, cy - 60 * s, 170 * s, t_toca, t1, n=14)
+    rotulo(c, "Plá", "Plá!", cx, max(330, cy - 330 * s), t_toca + 0.05, t1, estilo="acao", tam="g")
+
+
+def convite(c, t0, t1, t_testar, figura):
+    """O que você acha? Você vai testar: o Zappy pensando, a dúvida e, no testar, a figura da experiência."""
+    titulo(c, [("O que você ", False), ("acha", True), ("?", False)], t0 + 0.05, t_testar - 0.05)
+    titulo(c, [("Você vai ", False), ("testar", True)], t_testar, t1)
+    zappy_vivo(c, "pensando", 300, 400, 380, t0 + 0.05, t1)
+    duvida = balao_pensa(c, "Balão · ?", 640, 360, "?")
+    c.mostra(duvida, t0 + 0.4, t_testar - 0.05, pop=True)
+    figura(t_testar)
+
+
+def zappy_mostra(c, t_zappy, t_repete, t1):
+    """O Zappy mostra o que testar, e "De novo!" no repetir."""
+    _, cabeca = zappy_vivo(c, "falando", 160, 450, 420, t_zappy, t1, falas=[(t_zappy + 0.2, t_repete - 0.1)])
+    balao_fala(c, "Testa", "Vamos testar?", cabeca, t_zappy + 0.3, t1, tam=46, maxw=380)
+    rotulo(c, "Repita", "De novo!", 980, 820, t_repete + 0.2, t1, estilo="acao")
+    raios(c, "Repita", 980, 820, 190, t_repete + 0.3, t1)
+
+
+def a2p1():
+    """Ilha A2P1, parte de experiência, toda em animação: um lugar novo para a chave, o x e o y do jogo 2D, os três
+    números do 3D, a estante de livros (lados, perto e longe, mais alto), os números da chave, a pergunta do Dedé
+    sobre o y, o convite e a investigação com o Zappy."""
+    # 1. A chave vai ganhar um lugar novo; no 2D, dois números escolhiam o lugar na tela.
+    c, t0, t1 = cena("Um lugar novo", "Seu personagem já anda", "um lugar na tela.")
+    t_2d = p("No jogo 2D", 0)
+    t_x = p("x e y", t_2d)
+    titulo(c, [("Um lugar ", False), ("novo", True)], t0 + 0.05, t_2d - 0.05)
+    titulo(c, [("No jogo ", False), ("2D", True)], t_2d, t1)
+    chao_grama(c, t0 + 0.05, t_2d - 0.05)
+    a = Personagem(c, "Aventureiro")
+    a.em(t0, 300, 900, 0.5)
+    a.anda(t0 + 0.2, t_2d - 0.3, (300, 900, 0.5), (520, 700, 0.4))
+    a.fechar()
+    c.trilha(a.g, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 100, None), (t_2d - 0.3, 100, None),
+                              (t_2d - 0.05, 0, None)])
+    chave = no_chao(c, "Chave · lugar novo", "chave-dourada", 900, 760, 0.5)
+    c.mostra(chave, t0 + 0.4, t_2d - 0.05, pop=True)
+    raios(c, "Lugar novo", 900, 650, 150, t0 + 0.6, t_2d - 0.05)
+    tela_2d(c, 160, 330, 1000, 620, t_2d, t1)
+    chave2d = no_chao(c, "Chave · 2D", "chave-dourada", 760, 640, 0.4)
+    c.mostra(chave2d, t_2d + 0.2, t1, pop=True)
+    seta(c, "x no 2D", (240, 880), (720, 880), t_x, t1)
+    rotulo(c, "x no 2D", "x", 480, 820, t_x + 0.2, t1, estilo="codigo")
+    seta(c, "y no 2D", (240, 880), (240, 520), t_x + 0.5, t1)
+    rotulo(c, "y no 2D", "y", 320, 620, t_x + 0.7, t1, estilo="codigo")
+    salvar(c, "um-lugar-novo")
+
+    # 2. No 3D, três números: x, y e z.
+    c, t0, t1 = cena("Três números", "No 3D, o mundo tem profundidade", "três números x y e z.", colar=True)
+    t_tres = p("três números", t0)
+    t_xx = p("x y e z", t_tres)
+    titulo(c, [("A ", False), ("profundidade", True)], t0 + 0.05, t_tres - 0.05)
+    titulo(c, [("Três ", False), ("números", True)], t_tres, t1)
+    chao_grama(c, t0 + 0.05, t1)
+    fundo = Personagem(c, "Aventureiro · profundidade")
+    fundo.em(t0, 420, 980, 0.5)
+    fundo.anda(t0 + 0.4, t_tres - 0.3, (420, 980, 0.5), (560, 560, 0.22))
+    fundo.fechar()
+    c.trilha(fundo.g, "opacity", [(t0 + 0.1, 0, None), (t0 + 0.35, 100, None), (t_tres - 0.3, 100, None),
+                                  (t_tres - 0.05, 0, None)])
+    chave = no_chao(c, "Chave", "chave-dourada", 700, 700, 0.4)
+    c.mostra(chave, t0 + 0.2, t1, pop=True)
+    eixos(c, 700, 700, t_xx, t_xx + 0.45, t_xx + 0.9, t1, comp=260)
+    salvar(c, "tres-numeros")
+
+    # 3. A estante de livros: andar para os lados, chegar mais perto ou mais longe, olhar mais alto.
+    c, t0, t1 = cena("A estante", "Imagine procurar um livro", "jeitos diferentes de mudar de lugar.", colar=True)
+    t_lados = p("andar para os lados", t0)
+    t_perto = p("chegar mais perto", t_lados)
+    t_alto = p("numa prateleira mais alta", t_perto)
+    t_tres = p("São três jeitos", t_alto)
+    titulo(c, [("Uma ", False), ("estante", True)], t0 + 0.05, t_tres - 0.05)
+    titulo(c, [("Três ", False), ("jeitos", True)], t_tres, t1)
+    cores = ["#E85D75", "#3AA0FF", "#FFC02E", "#2EB872", "#8E6CEF", "#FF8A3D"]
+    filhos = [c.rect("móvel", 0, 0, 760, 600, "#8B5A33", rx=18)]
+    for k in range(3):
+        y = 40 + 190 * k
+        filhos.append(c.rect(f"fundo {k + 1}", 24, y, 712, 150, "#5E3B20", rx=8))
+        x = 40
+        for j in range(9):
+            w = 54 + (j * 7) % 22
+            h = 110 + (j * 13 + k * 7) % 34
+            filhos.append(c.rect(f"livro {k + 1}.{j + 1}", x, y + 150 - h, w, h, cores[(j + k) % 6], rx=6))
+            x += w + 10
+    estante = c.grupo("Estante", 180, 330, filhos, op=0)
+    c.nos.append(estante)
+    c.mostra(estante, t0 + 0.1, t1, pop=True)
+    zp, _ = zappy_vivo(c, "pensando", 260, 640, 260, t0 + 0.3, t1, pop=False)
+    zx, zy, zs = zp["transform"]["x"], zp["transform"]["y"], zp["transform"]["sx"]
+    c.trilha(zp, "x", [(t_lados, zx, SUAVE), (t_lados + 1.0, zx + 420, SUAVE)])
+    for prop in ("sx", "sy"):
+        c.trilha(zp, prop, [(t_perto, zs, SUAVE), (t_perto + 0.8, zs * 1.35, SUAVE), (t_perto + 1.6, zs * 0.8, SUAVE),
+                            (t_alto - 0.1, zs, SUAVE)])
+    c.trilha(zp, "y", [(t_alto, zy, SUAVE), (t_alto + 0.9, zy - 230, None)])
+    larg = largura_comum(c, ["Lados", "Perto e longe", "Mais alto"])
+    for k, texto in enumerate(("Lados", "Perto e longe", "Mais alto")):
+        rotulo(c, f"Jeito {k + 1}", texto, 1120, 470 + 170 * k, t_tres + 0.25 * k, t1, estilo="termo", largura=larg)
+    salvar(c, "a-estante")
+
+    # 4. Os três números da chave, cada um muda o lugar de um jeito; o Dedé pergunta sobre o y.
+    c, t0, t1 = cena("Os números da chave", "Na ilha, a chave também tem", "fazia no jogo 2D?", colar=True)
+    t_cada = p("e cada um muda o lugar", t0)
+    t_dede = p("e o y será que continua", t_cada)
+    titulo(c, [("Os números da ", False), ("chave", True)], t0 + 0.05, t_dede - 0.05)
+    chave = no_chao(c, "Chave", "chave-dourada", 640, 640, 0.6)
+    c.mostra(chave, t0 + 0.1, t_dede - 0.05, pop=True)
+    larg = largura_comum(c, ["x", "y", "z"], estilo="codigo")
+    for k, letra in enumerate("xyz"):
+        x = 330 + 310 * k
+        rotulo(c, f"Número {letra}", letra, x, 820, t0 + 0.4 + 0.25 * k, t_dede - 0.05, estilo="codigo", largura=larg)
+        rotulo(c, f"Dúvida {letra}", "?", x, 940, t_cada + 0.2 * k, t_dede - 0.05, estilo="escuro")
+    # O Dedé, grande à esquerda: o y e a dúvida na coluna da direita.
+    rotulo(c, "y · Dedé", "y", COLUNA, 520, t_dede + 0.1, t1, estilo="codigo", tam="g")
+    rotulo(c, "Dúvida · Dedé", "?", COLUNA, 700, t_dede + 0.5, t1, estilo="escuro", tam="g")
+    salvar(c, "os-numeros-da-chave")
+
+    # 5. O que você acha? Você vai testar.
+    c, t0, t1 = cena("Você vai testar", "O que você acha", "testar na experiência.", colar=True)
+
+    def chave_e_numeros(t):
+        chave = no_chao(c, "Chave", "chave-dourada", 980, 860, 0.45)
+        c.mostra(chave, t, t1, pop=True)
+        for k, letra in enumerate("xyz"):
+            rotulo(c, f"Teste {letra}", letra, 780 + 200 * k, 470, t + 0.3 + 0.2 * k, t1, estilo="codigo")
+
+    convite(c, t0, t1, p("Isso você vai testar", t0), chave_e_numeros)
+    salvar(c, "voce-vai-testar")
+
+    # 6. A investigação: cada número aumenta e diminui; o Zappy mostra; repita quando quiser.
+    c, t0, t1 = cena("Investigar", "Agora você vai investigar", "repetir quando quiser.", colar=True)
+    t_aum = p("aumenta", t0)
+    t_dim = p("diminui", t_aum)
+    t_zappy = p("vai te mostrando", t_dim)  # o "Zappy" sai "zap" na transcrição
+    t_repete = p("e você pode repetir", t_zappy)
+    titulo(c, [("Para onde a chave ", False), ("vai", True), ("?", False)], t0 + 0.05, t_zappy - 0.05)
+    titulo(c, [("O Zappy ", False), ("mostra", True)], t_zappy, t1)
+    chave = no_chao(c, "Chave", "chave-dourada", 330, 760, 0.5)
+    c.mostra(chave, t0 + 0.1, t_zappy - 0.05, pop=True)
+    kx, ky = chave["transform"]["x"], chave["transform"]["y"]
+    c.trilha(chave, "x", [(t0 + 0.6, kx, SUAVE), (t0 + 1.4, kx + 90, SUAVE), (t0 + 2.2, kx - 70, SUAVE),
+                         (t0 + 3.0, kx, SUAVE)])
+    c.trilha(chave, "y", [(t0 + 2.2, ky, SUAVE), (t0 + 2.8, ky - 90, SUAVE), (t0 + 3.4, ky, SUAVE)])
+    larg = largura_comum(c, ["Aumenta", "Diminui"], tam="p")
+    for k, letra in enumerate("xyz"):
+        y = 420 + 190 * k
+        rotulo(c, f"Número {letra}", letra, 640, y, t0 + 0.3 + 0.2 * k, t_zappy - 0.05, estilo="codigo")
+        rotulo(c, f"Aumenta {letra}", "Aumenta", 880, y - 40, t_aum + 0.15 * k, t_zappy - 0.05, estilo="acao",
+               tam="p", largura=larg)
+        rotulo(c, f"Diminui {letra}", "Diminui", 880, y + 50, t_dim + 0.15 * k, t_zappy - 0.05, estilo="reacao",
+               tam="p", largura=larg)
+    zappy_mostra(c, t_zappy, t_repete, t1)
+    salvar(c, "investigar")
+
+
+def a2p2():
+    """Ilha A2P2: o que a experiência mostrou (x e z pelo chão, y na altura; no 2D o y era na tela), o lugar novo
+    da chave e a área Ao iniciar, os três números do bloco Colocar o objeto chave, a mesma altura (só o x mudou) e
+    a reação que vem depois (as palmas da experiência do contato)."""
+    # 1. O que você descobriu.
+    c, t0, t1 = cena("O que você descobriu", "Lembra da experiência", "o lugar na tela.")
+    t_xz = max(t0, p("o x e o z levavam", 0))
+    t_y = p("e o y mudava a altura", t_xz)
+    t_2d = p("No jogo 2D era diferente", t_y)
+    titulo(c, [("Pelo ", False), ("chão", True)], t0 + 0.05, t_y - 0.05)
+    titulo(c, [("Na ", False), ("altura", True)], t_y, t_2d - 0.05)
+    titulo(c, [("No 2D, na ", False), ("tela", True)], t_2d, t1)
+    chao_grama(c, t0 + 0.05, t_2d - 0.05)
+    chave = no_chao(c, "Chave", "chave-dourada", 520, 760, 0.45)
+    c.mostra(chave, t0 + 0.1, t_2d - 0.05, pop=False)
+    gx, gy = chave["transform"]["x"], chave["transform"]["y"]
+    c.trilha(chave, "x", [(t_xz + 0.3, gx, SUAVE), (t_xz + 1.2, gx + 300, SUAVE), (t_xz + 2.0, gx + 160, SUAVE)])
+    c.trilha(chave, "y", [(t_xz + 1.2, gy, SUAVE), (t_xz + 2.0, gy + 160, SUAVE), (t_y + 0.2, gy + 160, SUAVE),
+                         (t_y + 1.0, gy - 120, None)])
+    rotulo(c, "x", "x", 980, 700, t_xz + 0.4, t_2d - 0.05, estilo="codigo")
+    rotulo(c, "z", "z", 980, 830, t_xz + 1.3, t_2d - 0.05, estilo="codigo")
+    rotulo(c, "y", "y", 980, 560, t_y + 0.3, t_2d - 0.05, estilo="codigo")
+    tela_2d(c, 160, 330, 1000, 620, t_2d, t1)
+    c2 = no_chao(c, "Chave · 2D", "chave-dourada", 660, 860, 0.4)
+    c.mostra(c2, t_2d + 0.2, t1, pop=False)
+    g2y = c2["transform"]["y"]
+    c.trilha(c2, "y", [(t_2d + 0.8, g2y, SUAVE), (t_2d + 1.8, g2y - 300, None)])
+    seta(c, "y no 2D", (300, 900), (300, 480), t_2d + 0.8, t1)
+    rotulo(c, "y no 2D", "y", 390, 600, t_2d + 1.0, t1, estilo="codigo")
+    salvar(c, "o-que-voce-descobriu")
+
+    # 2. Um lugar novo para a chave, na área Ao iniciar (recorte de 504 x 252: o cabeçalho de x 0 a 232, y até 50).
+    c, t0, t1 = cena("Um lugar novo", "Agora você vai escolher um lugar novo", "na área Ao iniciar.")
+    t_area = p("fica na área Ao iniciar", t0)
+    titulo(c, [("Um lugar ", False), ("novo", True)], t0 + 0.05, t_area - 0.05)
+    titulo(c, [("Em ", False), ("Ao iniciar", True)], t_area, t1)
+    chao_grama(c, t0 + 0.05, t_area - 0.05)
+    chave = no_chao(c, "Chave", "chave-dourada", 460, 760, 0.45)
+    c.mostra(chave, t0 + 0.1, t_area - 0.05, pop=False)
+    gx = chave["transform"]["x"]
+    c.trilha(chave, "x", [(t0 + 0.6, gx, SUAVE), (t0 + 1.6, gx + 360, None)])
+    anel(c, "Lugar novo", 820, 700, 120, t0 + 1.4, t_area - 0.05, pulsos=2)
+    _, w, _ = c.imagem("area-ao-iniciar")
+    s_ = 900 / w
+    area, _ = c.bloco("area-ao-iniciar", 180, 340, s_, pad=18)
+    c.mostra(area, t_area, t1, pop=True)
+    moldura(c, "Ao iniciar", 176, 340, 180 + 232 * s_, 340 + 50 * s_, t_area + 0.3, t1)
+    salvar(c, "um-lugar-novo")
+
+    # 3. Os três números do bloco Colocar o objeto chave (recorte de 536 x 68: x de 307 a 357, y de 390 a 440,
+    # z de 471 a 522). A transcrição ouve "x2", "y1" e "z3", sem o menos.
+    c, t0, t1 = cena("Os três números", "Repare nos três números", "investigou na experiência.")
+    t_x = p("x2", t0)
+    t_y = p("y1", t_x)
+    t_z = p("z3", t_y)
+    t_sao = p("São o x, o y e o z", t_z)
+    titulo(c, [("Três ", False), ("números", True)], t0 + 0.05, t1)
+    _, w, _ = c.imagem("bloco-colocar-chave")
+    s_ = 1100 / w
+    bx, by = 130, 290
+    bloco, _ = c.bloco("bloco-colocar-chave", bx, by, s_, pad=16)
+    c.mostra(bloco, t0 + 0.05, t1, pop=True)
+    for letra, t, (a, b) in (("x", t_x, (307, 357)), ("y", t_y, (390, 440)), ("z", t_z, (471, 522))):
+        moldura(c, f"Campo {letra}", bx + (a - 5) * s_, by + 6 * s_, bx + (b + 5) * s_, by + 62 * s_, t, t + 1.4)
+    chao_grama(c, t_sao - 0.1, t1)
+    chave = no_chao(c, "Chave", "chave-dourada", 640, 860, 0.36)
+    c.mostra(chave, t_sao, t1, pop=True)
+    eixos(c, 640, 860, t_sao + 0.2, t_sao + 0.5, t_sao + 0.8, t1, comp=200)
+    salvar(c, "os-tres-numeros")
+
+    # 4. Só o x mudou: a chave continuou na mesma altura.
+    c, t0, t1 = cena("A mesma altura", "e continuou na mesma altura", "não mexeu no y.")
+    titulo(c, [("A mesma ", False), ("altura", True)], t0 + 0.05, t1)
+    antes = no_chao(c, "Chave · antes", "chave-dourada", 680, 780, 0.68, op=0)
+    c.trilha(antes, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 35, None)])
+    depois = no_chao(c, "Chave · depois", "chave-dourada", 680, 780, 0.68)
+    c.mostra(depois, t0 + 0.05, t1)
+    dx = depois["transform"]["x"]
+    c.trilha(depois, "x", [(t0 + 0.4, dx, SUAVE), (t0 + 1.2, dx - 330, None)])
+    seta(c, "Para a esquerda", (620, 960), (330, 960), t0 + 0.5, t1)
+    larg = largura_comum(c, ["x -3", "y 1", "z -2"], estilo="codigo")
+    for k, texto in enumerate(("x -3", "y 1", "z -2")):
+        rotulo(c, f"Número {k + 1}", texto, 1040, 450 + 150 * k, t0 + 0.1 + 0.15 * k, t1, estilo="codigo",
+               largura=larg)
+    selo(c, "Igual", 1220, 600, t0 + 0.6, t1, r=38)
+    salvar(c, "a-mesma-altura")
+
+    # 5. Encostar na chave ainda não faz nada; a reação vem depois da experiência do contato.
+    c, t0, t1 = cena("A reação vem depois", "Por enquanto, encostar na chave", "experiência do contato.")
+    t_depois = p("essa reação vem daqui a pouco", t0)
+    titulo(c, [("Ainda não faz ", False), ("nada", True)], t0 + 0.05, t_depois - 0.05)
+    titulo(c, [("Vem ", False), ("depois", True)], t_depois, t1)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 360, 900, 0.6)
+    c.mostra(a, t0 + 0.05, t_depois - 0.05, pop=True)
+    chave = no_chao(c, "Chave", "chave-dourada", 600, 900, 0.4)
+    c.mostra(chave, t0 + 0.1, t_depois - 0.05, pop=True)
+    rotulo(c, "Nada", "?", 480, 360, t0 + 0.4, t_depois - 0.05, estilo="escuro", tam="g")
+    palmas(c, 640, 700, t_depois, t1, t_depois + 1.4, s=1.1)
+    salvar(c, "a-reacao-vem-depois")
+
+
+def a2p3():
+    """Ilha A2P3, parte de experiência, toda em animação: pegar a chave precisa do encontro, encostar é se tocar de
+    verdade, as palmas, a vista de cima (a chave parece em cima do personagem), a pergunta do Dedé, o convite e a
+    investigação com o Zappy."""
+    # 1. Falta pegar a chave: o jogo precisa perceber quando os dois se encostam.
+    c, t0, t1 = cena("Encostar", "Agora a chave tem um lugar novo", "se tocam de verdade.")
+    t_perc = p("o jogo precisa perceber", 0)
+    t_enc = p("encostar é quando", t_perc)
+    titulo(c, [("Pegar a ", False), ("chave", True)], t0 + 0.05, t_perc - 0.05)
+    titulo(c, [("O jogo ", False), ("percebe", True)], t_perc, t_enc - 0.05)
+    titulo(c, [("Encostar", True)], t_enc, t1)
+    a = Personagem(c, "Aventureiro")
+    a.em(t0, 260, 920, 0.6)
+    a.anda(t0 + 0.2, t_perc - 0.2, (260, 920, 0.6), (560, 920, 0.6))
+    a.em(t_enc + 0.3, 560, 920, 0.6)
+    a.em(t_enc + 1.0, 640, 920, 0.6, SUAVE)
+    a.fechar()
+    c.trilha(a.g, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 100, None)])
+    chave = no_chao(c, "Chave", "chave-dourada", 880, 900, 0.42)
+    c.mostra(chave, t0 + 0.1, t1, pop=True)
+    o = olho(c, "Olho", 720, 420)
+    c.mostra(o, t_perc + 0.1, t_enc - 0.05, pop=True)
+    raios(c, "Tocou", 800, 760, 150, t_enc + 1.0, t1)
+    selo(c, "De verdade", 1080, 560, t_enc + 1.2, t1)
+    salvar(c, "encostar")
+
+    # 2. As palmas: as mãos só fazem barulho quando se tocam de verdade.
+    c, t0, t1 = cena("Palmas", "Sabe quando você bate palmas", "se tocam de verdade.", colar=True)
+    t_toca = p("quando se tocam", t0)
+    titulo(c, [("Bater ", False), ("palmas", True)], t0 + 0.05, t1)
+    palmas(c, 640, 760, t0 + 0.1, t1, t_toca + 0.2, s=2.0)
+    salvar(c, "palmas")
+
+    # 3. Olhando de cima, a chave parece estar em cima do personagem; o Dedé pergunta se estão encostando.
+    c, t0, t1 = cena("Olhando de cima", "Na ilha, olhando de cima", "estão encostando?", colar=True)
+    t_parece = p("a chave pode parecer", t0)
+    t_dede = p("Será que eles estão", t_parece)
+    titulo(c, [("Olhando de ", False), ("cima", True)], t0 + 0.05, t_dede - 0.05)
+    areia = c.grupo("Chão visto de cima", 260, 330, [c.rect("areia", 0, 0, 760, 620, "#F3D9A0", rx=180,
+                                                           stroke="#E2BF7A", sw=8)], op=0)
+    c.nos.append(areia)
+    c.mostra(areia, t0 + 0.05, t_dede - 0.05, pop=True)
+    figura_solta(c, "Aventureiro de cima", "aventureiro-de-cima", 640, 640, 620, t0 + 0.2, t_dede - 0.05)
+    figura_solta(c, "Chave de cima", "chave-de-cima", 640, 640, 460, t_parece, t_dede - 0.05)
+    anel(c, "Parece junto", 640, 640, 190, t_parece + 0.3, t_dede - 0.05, pulsos=2)
+    # O Dedé, grande à esquerda: a vista de cima pequena e a dúvida na coluna da direita.
+    figura_solta(c, "Aventureiro de cima · Dedé", "aventureiro-de-cima", COLUNA - 40, 780, 500, t_dede, t1)
+    figura_solta(c, "Chave de cima · Dedé", "chave-de-cima", COLUNA - 40, 780, 380, t_dede + 0.1, t1)
+    rotulo(c, "Dúvida", "?", COLUNA, 520, t_dede + 0.4, t1, estilo="escuro", tam="g")
+    salvar(c, "olhando-de-cima")
+
+    # 4. O que você acha? Você vai testar.
+    c, t0, t1 = cena("Você vai testar", "O que você acha", "testar na experiência.", colar=True)
+
+    def os_dois(t):
+        a = no_chao(c, "Aventureiro", "aventureiro-parado", 900, 900, 0.45)
+        c.mostra(a, t, t1, pop=True)
+        chave = no_chao(c, "Chave", "chave-dourada", 1080, 900, 0.32)
+        c.mostra(chave, t + 0.2, t1, pop=True)
+
+    convite(c, t0, t1, p("Isso você vai testar", t0), os_dois)
+    salvar(c, "voce-vai-testar")
+
+    # 5. A investigação: encostando de verdade ou só parecendo junto; o Zappy mostra; repita quando quiser.
+    c, t0, t1 = cena("Investigar", "Agora você vai investigar", "repetir quando quiser.", colar=True)
+    t_parece = p("e quando só", t0)
+    t_zappy = p("vai te mostrando", t_parece)
+    t_repete = p("e você pode repetir", t_zappy)
+    titulo(c, [("Sua ", False), ("investigação", True)], t0 + 0.05, t_zappy - 0.05)
+    titulo(c, [("O Zappy ", False), ("mostra", True)], t_zappy, t1)
+    # De lado: no chão juntos (encostando) e a chave lá no alto (só parece junto, visto de cima).
+    for k, x in enumerate((380, 900)):
+        a = no_chao(c, f"Aventureiro {k + 1}", "aventureiro-parado", x, 900, 0.5)
+        c.mostra(a, t0 + 0.2 + 0.3 * k, t_zappy - 0.05, pop=True)
+        ch = no_chao(c, f"Chave {k + 1}", "chave-dourada", x + 150, 900, 0.32)
+        c.mostra(ch, t0 + 0.3 + 0.3 * k, t_zappy - 0.05)
+        if k:
+            gy = ch["transform"]["y"]
+            c.trilha(ch, "y", [(t0 + 1.2, gy, SUAVE), (t0 + 2.4, gy - 260, None)])
+    larg = largura_comum(c, ["Encostando?", "Só parece?"])
+    rotulo(c, "Encostando", "Encostando?", 450, 420, t0 + 0.6, t_zappy - 0.05, estilo="acao", largura=larg)
+    rotulo(c, "Só parece", "Só parece?", 970, 420, t_parece + 0.2, t_zappy - 0.05, estilo="reacao", largura=larg)
+    zappy_mostra(c, t_zappy, t_repete, t1)
+    salvar(c, "investigar")
+
+
+def a2p4():
+    """Ilha A2P4: o encontro ainda sem reação, o que a experiência do contato mostrou (no chão e na altura), a área
+    Quando acontecer, o bloco que percebe o encontro (o chão, a altura e os nomes), a pergunta do Dedé (a chave some
+    só nesta partida) e o outro caminho depois do R."""
+    # 1. A chave continua ali: o jogo ainda não tem reação para o encontro.
+    c, t0, t1 = cena("Sem reação", "porque o jogo ainda não tem", "para esse encontro.")
+    titulo(c, [("Ainda sem ", False), ("reação", True)], t0 + 0.05, t1)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 480, 920, 0.62)
+    c.mostra(a, t0 + 0.05, t1, pop=True)
+    chave = no_chao(c, "Chave", "chave-dourada", 720, 920, 0.42)
+    c.mostra(chave, t0 + 0.1, t1, pop=True)
+    rotulo(c, "Nada", "?", 600, 360, t0 + 0.4, t1, estilo="escuro", tam="g")
+    salvar(c, "sem-reacao")
+
+    # 2. O que a experiência mostrou: só vale encostar no chão e também na altura.
+    c, t0, t1 = cena("No chão e na altura", "Lembra da experiência", "perceber esse encontro!")
+    t_chao = p("no chão", t0)
+    t_alt = p("e também na altura", t_chao)
+    t_agora = p("Agora a gente vai fazer", t_alt)
+    titulo(c, [("Lembra do ", False), ("contato", True), ("?", False)], t0 + 0.05, t_chao - 0.05)
+    titulo(c, [("No ", False), ("chão", True)], t_chao, t_alt - 0.05)
+    titulo(c, [("E na ", False), ("altura", True)], t_alt, t_agora - 0.05)
+    titulo(c, [("O seu jogo vai ", False), ("perceber", True)], t_agora, t1)
+    vai = Personagem(c, "Aventureiro · encontro")
+    vai.em(t0, 260, 920, 0.6)
+    vai.anda(t0 + 0.4, t_chao - 0.6, (260, 920, 0.6), (620, 920, 0.6))
+    vai.fechar()
+    c.trilha(vai.g, "opacity", [(t0 + 0.1, 0, None), (t0 + 0.35, 100, None), (t_chao - 0.3, 100, None),
+                                (t_chao - 0.05, 0, None)])
+    ch0 = no_chao(c, "Chave · encontro", "chave-dourada", 860, 900, 0.4)
+    c.mostra(ch0, t0 + 0.2, t_chao - 0.05, pop=True)
+    palmas(c, 1080, 560, t0 + 0.6, t_chao - 0.05, t_chao - 0.9, s=0.6)
+    for k, (x, alto, ok, t) in enumerate(((380, 0, True, t_chao), (900, 260, False, t_alt))):
+        a = no_chao(c, f"Aventureiro {k + 1}", "aventureiro-parado", x, 900, 0.5)
+        c.mostra(a, t + 0.1, t1, pop=True)
+        ch = no_chao(c, f"Chave {k + 1}", "chave-dourada", x + 150, 900 - alto, 0.32)
+        c.mostra(ch, t + 0.2, t1, pop=True)
+        selo(c, f"Vale {k + 1}", x + 60, 430, t + 0.5, t1, ok=ok)
+    salvar(c, "no-chao-e-na-altura")
+
+    # 3. Os encontros ficam na área Quando acontecer (recorte de 394 x 262: o cabeçalho até y 58).
+    c, t0, t1 = cena("Os encontros", "Os encontros ficam na área", "área Quando acontecer.")
+    titulo(c, [("Em ", False), ("Quando acontecer", True)], t0 + 0.05, t1)
+    _, w, _ = c.imagem("area-quando-acontecer")
+    s_ = 640 / w
+    area, _ = c.bloco("area-quando-acontecer", 200, 330, s_, pad=18)
+    c.mostra(area, t0 + 0.05, t1, pop=True)
+    moldura(c, "Quando acontecer", 196, 330, 200 + 394 * s_, 330 + 58 * s_, t0 + 0.4, t1)
+    o = olho(c, "Olho", 1050, 560)
+    c.mostra(o, t0 + 0.3, t1, pop=True)
+    salvar(c, "os-encontros")
+
+    # 4. O bloco que percebe o encontro: confere o chão e a altura; os nomes certos (recorte de 454 x 148:
+    # "personagem" de x 101 a 233, "chave" de 366 a 437, y de 15 a 63).
+    c, t0, t1 = cena("O bloco que percebe", "Como na experiência do contato", "personagem e chave.")
+    t_chao = p("o lugar no chão", t0)
+    t_alt = p("e a altura", t_chao)
+    t_nomes = p("com os nomes certos", t_alt)
+    titulo(c, [("Confere o ", False), ("chão", True)], t0 + 0.05, t_alt - 0.05)
+    titulo(c, [("E a ", False), ("altura", True)], t_alt, t_nomes - 0.05)
+    titulo(c, [("Os nomes ", False), ("certos", True)], t_nomes, t1)
+    _, w, _ = c.imagem("bloco-encontro")
+    s_ = 820 / w
+    bx, by = 140, 330
+    bloco, _ = c.bloco("bloco-encontro", bx, by, s_, pad=16)
+    c.mostra(bloco, t0 + 0.05, t1, pop=True)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 300, 980, 0.38)
+    c.mostra(a, t_chao, t_nomes - 0.05, pop=True)
+    chave = no_chao(c, "Chave", "chave-dourada", 470, 980, 0.28)
+    c.mostra(chave, t_chao + 0.15, t_nomes - 0.05, pop=True)
+    selo(c, "Chão", 700, 880, t_chao + 0.4, t_nomes - 0.05)
+    selo(c, "Altura", 860, 880, t_alt + 0.3, t_nomes - 0.05)
+    moldura(c, "personagem", bx + 96 * s_, by + 10 * s_, bx + 238 * s_, by + 68 * s_, t_nomes + 0.2, t1)
+    moldura(c, "chave", bx + 361 * s_, by + 10 * s_, bx + 442 * s_, by + 68 * s_, t_nomes + 0.6, t1)
+    salvar(c, "o-bloco-que-percebe")
+
+    # 5. O Dedé pergunta se a chave some para sempre: não, só nesta partida.
+    c, t0, t1 = cena("Só nesta partida", "A chave some para sempre", "desta partida.")
+    t_nao = p("Não, ela só sai", t0)
+    figura_solta(c, "Chave · Dedé", "chave-dourada", COLUNA, 760, 200, t0 + 0.05, t_nao - 0.05)
+    rotulo(c, "Dúvida", "?", COLUNA, 500, t0 + 0.3, t_nao - 0.05, estilo="escuro", tam="g")
+    titulo(c, [("Só nesta ", False), ("partida", True)], t_nao, t1)
+    jogo(c, 200, 360, 900, t_nao, t1)
+    salvar(c, "so-nesta-partida")
+
+    # 6. Depois do R, a chave volta e dá para pegar de novo por outro caminho.
+    c, t0, t1 = cena("Outro caminho", "A chave volta", "por outro caminho.")
+    t_outro = p("por outro caminho", t0)
+    titulo(c, [("Outro ", False), ("caminho", True)], t0 + 0.05, t1)
+    chave = no_chao(c, "Chave", "chave-dourada", 940, 720, 0.58)
+    c.mostra(chave, t0 + 0.05, t1, pop=True)
+    raios(c, "Voltou", 940, 600, 170, t0 + 0.2, t0 + 1.6)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 300, 960, 0.66)
+    c.mostra(a, t0 + 0.1, t1, pop=True)
+    trilha(c, "Caminho 1", (380, 860), (560, 520), (820, 600), t0 + 0.6, t1)
+    trilha(c, "Caminho 2", (400, 920), (700, 960), (860, 760), t_outro, t1)
+    salvar(c, "outro-caminho")
+
+
+def a2p5():
+    """Ilha A2P5: sumir não é guardar, a variável temChave, começar sem a chave, sim ou não (verdadeiro ou falso),
+    a outra metade (pegou, verdadeiro), os dois lugares e a pergunta do Dedé (o farol usa na próxima aula)."""
+    # 1. Sumir não é a mesma coisa que guardar; temChave responde se o personagem tem a chave.
+    c, t0, t1 = cena("Sumir não é guardar", "A chave já some", "se o personagem tem a chave.")
+    t_guardar = p("para guardar a gente usa", 0)
+    titulo(c, [("Sumir não é ", False), ("guardar", True)], t0 + 0.05, t_guardar - 0.05)
+    titulo(c, [("A variável ", False), ("temChave", True)], t_guardar, t1)
+    t_resp = p("a variável que responde", t_guardar)
+    chave = no_chao(c, "Chave", "chave-dourada", 380, 760, 0.62)
+    c.trilha(chave, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 100, None), (t0 + 1.2, 100, None),
+                                (t0 + 1.6, 25, None), (t_guardar - 0.3, 25, None), (t_guardar - 0.05, 0, None)])
+    larg = largura_comum(c, ["Sumir", "Guardar"])
+    rotulo(c, "Sumir", "Sumir", 380, 900, t0 + 0.4, t_guardar - 0.05, estilo="reacao", largura=larg)
+    rotulo(c, "Guardar", "Guardar", 900, 900, t0 + 1.4, t_guardar - 0.05, estilo="acao", largura=larg)
+    selo(c, "Diferente", 640, 720, t0 + 1.8, t_guardar - 0.05, ok=False)
+    caixa_var(c, "guardar", "?", 900, 680, [], t0 + 1.4, t_guardar - 0.05, w=360)
+    caixa_var(c, "temChave", "temChave", 860, 560, [(t_guardar + 0.4, "?")], t_guardar, t1, w=520)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 360, 960, 0.6)
+    c.mostra(a, t_resp, t1, pop=True)
+    ch = no_chao(c, "Chave · tem?", "chave-dourada", 600, 960, 0.4)
+    c.mostra(ch, t_resp + 0.3, t1, pop=True)
+    selo(c, "Tem a chave", 860, 820, t_resp + 0.8, t1)
+    salvar(c, "sumir-nao-e-guardar")
+
+    # 2. A partida começa sem a chave: temChave falso.
+    c, t0, t1 = cena("Começar sem a chave", "Primeiro, a partida precisa", "começar sem a chave.", colar=True)
+    titulo(c, [("Começa sem a ", False), ("chave", True)], t0 + 0.05, t1)
+    a = no_chao(c, "Aventureiro", "aventureiro-parado", 360, 940, 0.62)
+    c.mostra(a, t0 + 0.05, t1, pop=True)
+    caixa_var(c, "temChave", "temChave", 880, 660, [(t0 + 0.4, "falso")], t0 + 0.1, t1, w=520)
+    salvar(c, "comecar-sem-a-chave")
+
+    # 3. temChave guarda sim ou não: verdadeiro ou falso (o 0 sai). A transcrição ouve "tem chave", separado.
+    c, t0, t1 = cena("Sim ou não", "mas tem chave guarda", "verdadeiro ou falso.")
+    t_vf = p("verdadeiro ou falso", t0)
+    titulo(c, [("Sim ou ", False), ("não", True)], t0 + 0.05, t1)
+    chave = no_chao(c, "Chave", "chave-dourada", 260, 680, 0.55)
+    c.mostra(chave, t0 + 0.1, t1, pop=True)
+    caixa_var(c, "temChave", "temChave", 760, 560, [(t0 + 0.1, "0"), (t_vf, "?")], t0 + 0.05, t1, w=560)
+    selo(c, "Não é número", 1120, 560, t0 + 0.5, t_vf - 0.05, ok=False)
+    larg = largura_comum(c, ["Verdadeiro", "Falso"], tam="g")
+    rotulo(c, "Verdadeiro", "Verdadeiro", 560, 850, t_vf, t1, estilo="acao", tam="g", largura=larg)
+    rotulo(c, "Falso", "Falso", 1000, 850, t_vf + 0.4, t1, estilo="reacao", tam="g", largura=larg)
+    selo(c, "Sim", 560, 980, t_vf + 0.3, t1, r=36)
+    selo(c, "Não", 1000, 980, t_vf + 0.7, t1, ok=False, r=36)
+    salvar(c, "sim-ou-nao")
+
+    # 4. A outra metade: quando o personagem pega a chave, temChave vira verdadeiro.
+    c, t0, t1 = cena("A outra metade", "Agora a outra metade", "vira verdadeiro.")
+    t_pega = p("quando o personagem pega", t0)
+    t_vira = p("vira verdadeiro", t_pega)
+    titulo(c, [("A outra ", False), ("metade", True)], t0 + 0.05, t1)
+    a = Personagem(c, "Aventureiro")
+    a.em(t0, 280, 940, 0.55)
+    a.anda(t_pega, t_vira - 0.2, (280, 940, 0.55), (520, 940, 0.55))
+    a.fechar()
+    c.trilha(a.g, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 100, None)])
+    chave = no_chao(c, "Chave", "chave-dourada", 650, 920, 0.38)
+    c.trilha(chave, "opacity", [(t0 + 0.1, 0, None), (t0 + 0.35, 100, None), (t_vira - 0.1, 100, None),
+                                (t_vira + 0.2, 0, None)])
+    raios(c, "Pegou", 650, 820, 120, t_vira - 0.1, t1)
+    caixa_var(c, "temChave", "temChave", 960, 600, [(t0 + 0.3, "falso"), (t_vira, "verdadeiro")], t0 + 0.1, t1,
+              w=420)
+    salvar(c, "a-outra-metade")
+
+    # 5. Os dois lugares, e a pergunta do Dedé: jogando você não vê; quem usa é o farol, na próxima aula.
+    c, t0, t1 = cena("Os dois lugares", "Olha os dois lugares", "na próxima aula.")
+    t_pegar = p("ao pegar a chave verdadeiro", t0)
+    t_dede = p("Como eu vejo", t_pegar)
+    t_resp = p("Jogando, você não vê", t_dede)
+    t_farol = p("Quem vai usar essa informação", t_resp)
+    titulo(c, [("Dois ", False), ("lugares", True)], t0 + 0.05, t_dede - 0.05)
+    _, w1, _ = c.imagem("bloco-criar-temchave")
+    b1, _ = c.bloco("bloco-criar-temchave", 160, 400, 760 / w1, pad=14)
+    c.mostra(b1, t0 + 0.1, t_dede - 0.05, pop=True)
+    _, w2, _ = c.imagem("bloco-alterar-temchave")
+    b2, _ = c.bloco("bloco-alterar-temchave", 160, 680, 800 / w2, pad=14)
+    c.mostra(b2, t_pegar, t_dede - 0.05, pop=True)
+    larg = largura_comum(c, ["Começo", "Pegou"])
+    rotulo(c, "Começo", "Começo", 1110, 450, t0 + 0.3, t_dede - 0.05, estilo="termo", largura=larg)
+    rotulo(c, "Pegou", "Pegou", 1110, 730, t_pegar + 0.2, t_dede - 0.05, estilo="acao", largura=larg)
+    # O Dedé, grande à esquerda: a variável e a dúvida na coluna da direita.
+    caixa_var(c, "temChave · Dedé", "temChave", COLUNA, 760, [(t_dede + 0.3, "?")], t_dede, t_resp - 0.05, w=360)
+    titulo(c, [("Guardado por ", False), ("dentro", True)], t_resp, t1)
+    jogo(c, 140, 360, 700, t_resp, t1)
+    caixa_var(c, "temChave · guardada", "temChave", 640, 900, [(t_resp + 0.4, "verdadeiro")], t_resp + 0.2,
+              t1, w=400)
+    figura_solta(c, "Farol", "farol-listrado-aceso", 1110, 640, 220, t_farol, t1)
+    seta(c, "Para o farol", (860, 900), (1010, 760), t_farol + 0.3, t1)
+    salvar(c, "os-dois-lugares")
+
+
+def a2p6():
+    """Ilha A2P6: o aviso é a variável aviso (para mudar o aviso, muda o texto), o valor vira mensagem, você
+    programou (o lugar em 3D e o pegar a chave) e a próxima aula (o farol confere a chave)."""
+    # 1. O aviso mostra o texto da variável aviso; para mudar o aviso, muda o texto.
+    c, t0, t1 = cena("O aviso é uma variável", "O aviso mostra o texto", "no encontro com a chave.")
+    t_mudar = p("para mudar o aviso", t0)
+    titulo(c, [("A variável ", False), ("aviso", True)], t0 + 0.05, t_mudar - 0.05)
+    titulo(c, [("Muda o ", False), ("texto", True)], t_mudar, t1)
+    jogo(c, 140, 330, 760, t0 + 0.05, t1)
+    caixa_var(c, "aviso", "aviso", 1050, 760, [(t0 + 0.4, "Texto"), (t_mudar + 0.3, "Novo!")], t0 + 0.2, t1, w=380)
+    seta(c, "Sobe", (930, 660), (640, 390), t0 + 0.8, t1)
+    salvar(c, "o-aviso-e-uma-variavel")
+
+    # 2. O valor vem com um número, mas o aviso é uma mensagem: um texto no lugar do número.
+    c, t0, t1 = cena("Uma mensagem", "O valor vem com um número", "por um texto.")
+    t_msg = p("o aviso é uma mensagem", t0)
+    titulo(c, [("Um ", False), ("número", True), ("?", False)], t0 + 0.05, t_msg - 0.05)
+    titulo(c, [("Uma ", False), ("mensagem", True)], t_msg, t1)
+    caixa_var(c, "aviso · número", "aviso", 560, 620, [(t0 + 0.2, "1")], t0 + 0.05, t_msg - 0.05, w=460)
+    selo(c, "Número não", 900, 620, t0 + 0.6, t_msg - 0.05, ok=False)
+    caixa_var(c, "aviso · mensagem", "aviso", 640, 500, [(t_msg + 0.3, "Você pegou a chave!")], t_msg, t1, w=980)
+    jogo(c, 330, 650, 620, t_msg + 0.5, t1)
+    seta(c, "Para o aviso", (1000, 590), (900, 700), t_msg + 0.8, t1)
+
+    salvar(c, "uma-mensagem")
+
+    # 3. Pronto: você escolheu um lugar em 3D para a chave e ensinou o personagem a pegar a chave.
+    c, t0, t1 = cena("Você programou", "Pronto, você escolheu", "a pegar a chave.")
+    t_pegar = p("e ensinou o personagem", t0)
+    titulo(c, [("Você ", False), ("programou", True), ("!", False)], t0 + 0.05, t1)
+    chave = no_chao(c, "Chave", "chave-dourada", 760, 900, 0.42)
+    c.trilha(chave, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 100, None), (t_pegar + 1.4, 100, None),
+                                (t_pegar + 1.7, 0, None)])
+    for k, letra in enumerate("xyz"):
+        rotulo(c, f"Número {letra}", letra, 560 + 200 * k, 560, t0 + 0.3 + 0.2 * k, t_pegar - 0.05, estilo="codigo")
+    a = Personagem(c, "Aventureiro")
+    a.em(t0, 260, 940, 0.55)
+    a.anda(t_pegar, t_pegar + 1.4, (260, 940, 0.55), (640, 930, 0.55))
+    a.fechar()
+    c.trilha(a.g, "opacity", [(t0 + 0.1, 0, None), (t0 + 0.35, 100, None)])
+    raios(c, "Pegou", 760, 800, 140, t_pegar + 1.4, t1)
+    zappy_vivo(c, "celebrando", 960, 380, 300, t_pegar + 1.5, t1)
+    salvar(c, "voce-programou")
+
+    # 4. Na próxima aula, o farol vai conferir se o personagem está com a chave.
+    c, t0, t1 = cena("Na próxima aula", "Na próxima aula, o farol", "está com a chave.")
+    titulo(c, [("Na próxima ", False), ("aula", True)], t0 + 0.05, t1)
+    figura_solta(c, "Farol", "farol-listrado", 1000, 640, 260, t0 + 0.05, t1)
+    a = Personagem(c, "Aventureiro")
+    a.em(t0, 260, 940, 0.55)
+    a.anda(t0 + 0.4, t1 - 0.6, (260, 940, 0.55), (760, 920, 0.5))
+    a.fechar()
+    c.trilha(a.g, "opacity", [(t0 + 0.05, 0, None), (t0 + 0.3, 100, None)])
+    caixa_var(c, "temChave", "temChave", 560, 470, [(t0 + 0.6, "?")], t0 + 0.4, t1, w=380)
+    salvar(c, "na-proxima-aula")
+
+
+PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (2, 1): a2p1, (2, 2): a2p2, (2, 3): a2p3,
+          (2, 4): a2p4, (2, 5): a2p5, (2, 6): a2p6}
 PARTES[(AULA, PARTE)]()
