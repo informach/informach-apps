@@ -2,7 +2,8 @@
 o fundo do curso (a ilha em silhueta dourada que a Helena mandou, artes/fundo-moedas.png), título solto com
 marca-texto, cada coisa na palavra da fala, o Zappy de verdade e o jogo 2D desenhado com as artes do projeto do
 curso (moedas_cena.Painel: a praia, o aventureiro, as moedas, o baú que abre, o placar e o aviso). Substitui, na
-Aula 1, as cenas de moedas-conceitos.py (27/11); a Aula 2 continua lá.
+Aula 1 e na Aula 2 (a ilha em 3D: o chão de grama escura e os renders de moedas-render-modelos.py), as cenas
+de moedas-conceitos.py (27/11).
 
 A Parte 3 é a da experiência: toda em animação, menos os gestos do fim (ampliar a experiência, apontar o Zappy,
 Próxima parte). A Parte 2 (o Passo a passo) tem gesto em toda frase e fica na tela, sem cena. O cofrinho da Parte 3
@@ -20,9 +21,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from edisvg_cena import BRANCO, NOITE, SUAVE, TINTA, VERDE, Cena, nid  # noqa: E402
-from ilha_cena import aperta, tecla, variavel  # noqa: E402
+from ilha_cena import aperta, chao, tecla, variavel  # noqa: E402
 from kit_cena import balao_fala, cartao, largura_comum, moldura, raios, rotulo, selo, seta, titulo  # noqa: E402
-from moedas_cena import MOEDAS_2D, Painel, vis  # noqa: E402
+from moedas_cena import MOEDAS_2D, Painel, aviso, bau, esc, moeda, personagem, placar, vaga, vis  # noqa: E402
 from tempos_da_voz import Voz  # noqa: E402
 from zappy_kit import zappy_vivo  # noqa: E402
 
@@ -623,6 +624,296 @@ def a1p8():
     salvar(c, "pronto")
 
 
+# ── Aula 2 (a Ilha do Farol em 3D) ────────────────────────────────────────────────────────────────────────
+# O chão de grama escura em perspectiva e os renders (moedas-render-modelos.py): o aventureiro que anda, a moeda,
+# o baú que abre (os quadros da animação) e o placar do canto. As moedas da trilha, da frente para o fundo.
+TRILHA3 = [(300, 975), (470, 880), (640, 795), (800, 715), (945, 645)]
+COMECO3 = (200, 985)
+
+
+def onde3(x, y):
+    return (x, y, esc(y))
+
+
+def chao3d(c, t0, t1):
+    """O chão de grama escura, como na Ilha e no Jardim: no dourado do fundo, a areia sumia."""
+    return chao(c, t0, t1, cor="#3E8E5A", borda="#2F7347")
+
+
+def arte(c, arq, x, y, largura, t0, t1):
+    """Uma imagem inteira (o jogo pronto) num cartão branco."""
+    _, w, _ = c.imagem(arq)
+    g, _ = c.bloco(arq, x, y, largura / w, fundo=BRANCO, pad=12)
+    c.mostra(g, t0, t1, pop=True)
+    return g
+
+
+def tres_regras_3d(c, t0, t1, t_a, t_b, t_c):
+    """As três regras das moedas em três cartões: a moeda soma 1 uma vez só, o número na tela, o baú abre."""
+    for k, x in enumerate((140, 525, 910)):
+        cartao(c, f"Regra {k + 1}", x, 400, x + 330, 860, t0 + 0.1 + 0.15 * k, t1)
+    pega = min(t_a + 0.9, t_b - 0.4)
+    moeda(c, "Moeda", 305, 760, t_a + 0.1, t_pega=pega, s=0.6)
+    rotulo(c, "Mais um", "+1", 305, 520, pega + 0.15, t1, estilo="reacao", tam="g")
+    rotulo(c, "Uma vez só", "Uma vez só", 305, 800, pega + 0.3, t1, estilo="termo", tam="p")
+    placar(c, 575, 575, [(t_b + 0.1, "0"), (t_b + 0.6, "1"), (t_b + 1.1, "2")], t_b + 0.1, t1)
+    bau(c, 1075, 800, t_c + 0.1, t1, t_abre=min(t_c + 1.0, t1 - 0.8), s=0.4)
+
+
+def a2p1():
+    """Moedas A2P1: o título Moedas na ilha sobre o jogo (o roteiro pede; do 2D para o 3D), a mesma regra, a
+    pergunta do Dedé e a tecla R."""
+    c, t0, t1 = cena("Moedas na ilha", "Na Aula 1", "em três dimensões!")
+    t_agora = p("Agora as moedas chegaram", t0)
+    t_tres = p("em três dimensões", t_agora)
+    titulo(c, [("Moedas na ", False), ("ilha", True)], t0 + 0.05, t1)
+    pn = Painel(c, t0 + 0.05, t_agora - 0.05, **GRANDE)
+    pn.cenario(t0 + 0.1, t_agora - 0.05)
+    pn.personagem(t0 + 0.15, t_agora - 0.05, [(t0, 21, TRILHA_Y)])
+    for k in range(6):
+        pn.moeda(k, t0 + 0.2 + 0.06 * k, t_agora - 0.05)
+    pn.bau(t0 + 0.2, t_agora - 0.05)
+    rotulo(c, "2D", "2D", 650, 950, t0 + 0.6, t_agora - 0.05, estilo="acao", tam="g")
+    arte(c, "jogo-moedas-3d", 150, 330, 1000, t_agora, t1)
+    seta(c, "Profundidade", (420, 860), (700, 560), t_agora + 0.4, t1)
+    rotulo(c, "3D", "3D", 1000, 860, t_tres, t1, estilo="acao", tam="g")
+    salvar(c, "moedas-na-ilha")
+
+    c, t0, t1 = cena("A mesma regra", "A regra continua a mesma", "pelo menos 5 moedas.")
+    titulo(c, [("A mesma ", False), ("regra", True)], t0 + 0.05, t1)
+    tres_regras_3d(c, t0, t1, p("cada moeda soma um", t0), p("o número aparece na tela", t0), p("e o baú abre", t0))
+    salvar(c, "a-mesma-regra")
+
+    # A pergunta do Dedé (o baú está no mesmo lugar do 2D?), na coluna da direita e sem título; depois, isso a
+    # criança descobre jogando.
+    c, t0, t1 = cena("Mesmo lugar?", "o baú está no mesmo lugar", "para você descobrir.", recua=0.7)
+    t_deixo = p("Isso eu deixo", t0)
+    em_cartao(c, "Baú 2D · Dedé", "bau-fechado", 1000, 470, 200, t0 + 0.1, t_deixo - 0.05)
+    seta(c, "Para o 3D", (1060, 600), (1110, 660), t0 + 0.5, t_deixo - 0.05)
+    em_cartao(c, "Baú 3D · Dedé", "bau-3d-fechado", 1150, 820, 240, t0 + 0.8, t_deixo - 0.05)
+    rotulo(c, "Dúvida", "?", 1195, 380, t0 + 1.1, t_deixo - 0.05, estilo="escuro", tam="g")
+    t0 = t_deixo
+    titulo(c, [("Descubra ", False), ("jogando", True)], t0 + 0.05, t1)
+    zappy_vivo(c, "pensando", 160, 400, 380, t0 + 0.1, t1)
+    em_cartao(c, "Baú · descubra", "bau-3d-fechado", 820, 680, 440, t0 + 0.15, t1)
+    rotulo(c, "Dúvida · descubra", "?", 1060, 430, t0 + 0.3, t1, estilo="escuro", tam="g")
+    salvar(c, "mesmo-lugar")
+
+    c, t0, t1 = cena("Outra partida", "Para começar outra partida", "toque na tecla R.")
+    t_r = p("tecla R", t0)
+    titulo(c, [("Outra ", False), ("partida", True)], t0 + 0.05, t1)
+    chao3d(c, t0 + 0.05, t1)
+    for k, (x, y) in enumerate(TRILHA3[1:], start=1):
+        moeda(c, f"Moeda {k + 1}", x, y, t0 + 0.15 + 0.06 * k, t1=t1)
+    moeda(c, "Moeda 1 · de volta", *TRILHA3[0], t_r + 0.4, t1=t1)
+    personagem(c, "Aventureiro", t0 + 0.2, t1, [(t0, onde3(390, 940)), (t_r + 0.15, t_r + 0.9, onde3(390, 940),
+                                                                        onde3(*COMECO3))])
+    r = tecla(c, "Tecla R", 1200, 560, rotulo="R", s=1.5, cor="#7A4A16")
+    c.mostra(r, t0 + 0.3, t1)
+    aperta(c, r, [t_r + 0.05], s=1.5)
+    moldura(c, "Tecla R", 1200 - 84, 560 - 80, 1200 + 84, 560 + 80, t_r - 0.05, t1, piscadas=1)
+    salvar(c, "outra-partida")
+
+
+def a2p2():
+    """Moedas A2P2: o cofrinho nasce em Ao iniciar, o grupo das moedas da ilha (com a pergunta do Dedé, onde fica o
+    encontro: em Quando acontecer) e o nome moeda."""
+    c, t0, t1 = cena("O cofrinho", "Primeiro, o cofrinho", "na área Ao iniciar.")
+    t_com = p("desde o começo da partida", t0)
+    t_area = p("Por isso, ela vai", t_com)
+    titulo(c, [("O ", False), ("cofrinho", True)], t0 + 0.05, t_area - 0.05)
+    titulo(c, [("Ao ", False), ("iniciar", True)], t_area, t1)
+    porquinho(c, 400, 720, 1.0, t0 + 0.1, t1)
+    n = c.texto("Rótulo · cofrinho 0", "0", 375, 765, 110, TINTA, ancora="middle", op=0)
+    c.nos.append(n)
+    c.mostra(n, t0 + 0.4, t1 - 0.12, pop=True)
+    caixa_var(c, "moedas", "moedas", 980, 560, [(t0 + 0.8, "0")], t0 + 0.6, t1, w=380)
+    # "a variável moedas precisa existir": a caixa pisca.
+    moldura(c, "Variável", 980 - 206, 560 - 150, 980 + 206, 560 + 92, p("a variável moedas", t0), t_com, piscadas=2)
+    rotulo(c, "Começo", "Começo da partida", 980, 760, t_com, t1, estilo="reacao", largura=400)
+    rotulo(c, "Ao iniciar", "Ao iniciar", 980, 900, t_area + 0.1, t1, estilo="codigo")
+    salvar(c, "o-cofrinho")
+
+    # O grupo das moedas; a pergunta do Dedé (onde fica esse encontro?) na coluna da direita; depois, em Quando
+    # acontecer, como no 2D. Acaba antes do "Encontre essa área" (gesto na tela).
+    c, t0, t1 = cena("O grupo", "Agora o encontro com as moedas", "como no jogo 2D.")
+    t_grupo = p("As moedas da ilha", t0)  # a transcrição ouve "em um grupo"
+    t_deb = p("E onde fica esse encontro", t_grupo) - 0.3
+    t_area = p("Na área Quando acontecer", t_deb)
+    titulo(c, [("Um ", False), ("grupo", True)], t0 + 0.05, t_deb - 0.05)
+    chao3d(c, t0 + 0.05, t_deb - 0.05)
+    for k, (x, y) in enumerate(TRILHA3):
+        moeda(c, f"Moeda {k + 1}", x, y, t0 + 0.2 + 0.1 * k, t1=t_deb - 0.05)
+    grupo = c.rect("Grupo", 220, 560, 820, 450, "none", rx=60, stroke="#FFC83D", sw=8, op=0)
+    grupo["attrs"]["stroke-dasharray"] = "26 18"
+    c.nos.append(grupo)
+    vis(c, grupo, [(t_grupo, t_deb - 0.05)])
+    rotulo(c, "Nome do grupo", "moedasDoCaminho", 640, 480, t_grupo + 0.2, t_deb - 0.05, estilo="codigo")
+    figura_solta(c, "Aventureiro · Dedé", "aventureiro-parado", 1000, 500, 260, t_deb + 0.1, t_area - 0.05)
+    seta(c, "Até a moeda", (1060, 690), (1110, 740), t_deb + 0.4, t_area - 0.05)
+    figura_solta(c, "Moeda · Dedé", "moeda-3d", 1160, 840, 220, t_deb + 0.6, t_area - 0.05)
+    rotulo(c, "Dúvida", "?", 1195, 380, t_deb + 0.9, t_area - 0.05, estilo="escuro", tam="g")
+    t0 = t_area
+    titulo(c, [("Quando ", False), ("acontecer", True)], t0 + 0.05, t1)
+    chao3d(c, t0 + 0.05, t1)
+    for k, (x, y) in enumerate(TRILHA3):
+        moeda(c, f"Moeda {k + 1} · encontro", x, y, t0 + 0.1, t_pega=(t0 + 1.2 if k == 0 else None), t1=t1)
+    personagem(c, "Aventureiro · encontro", t0 + 0.1, t1, [(t0 + 0.2, t0 + 1.2, onde3(*COMECO3), onde3(250, 990))])
+    rotulo(c, "Quando acontecer", "Quando acontecer", 700, 480, t0 + 0.4, t1, estilo="codigo", tam="g")
+    salvar(c, "o-grupo")
+
+    c, t0, t1 = cena("O nome moeda", "É por esse nome", "acabou de encostar.")
+    titulo(c, [("O nome ", False), ("moeda", True)], t0 + 0.05, t1)
+    chao3d(c, t0 + 0.05, t1)
+    for k, (x, y) in enumerate(TRILHA3[:3]):
+        moeda(c, f"Moeda {k + 1}", x, y, t0 + 0.1, t1=t1)
+    personagem(c, "Aventureiro", t0 + 0.1, t1, [(t0 + 0.3, t0 + 1.3, onde3(*COMECO3), onde3(250, 990))])
+    moldura(c, "Encostou", 300 - 90, 975 - 190, 300 + 90, 975 - 10, t0 + 1.35, t1, piscadas=2)
+    rotulo(c, "Nome", "moeda", 330, 700, t0 + 1.5, t1, estilo="codigo", tam="g")
+    salvar(c, "o-nome-moeda")
+
+
+def a2p3():
+    """Moedas A2P3: a cada quadro da cena (como a cada quadro do jogo, na Aula 1) e a pergunta do Dedé (por que não
+    sobe na volta), com as moedas que já saíram da cena."""
+    c, t0, t1 = cena("A cada quadro", "Na Aula 1, o placar ficava", "o valor de agora.")
+    t_ilha = p("Na ilha é igual", t0)
+    t_agora = p("para mostrar sempre", t_ilha)
+    titulo(c, [("A cada quadro do ", False), ("jogo", True)], t0 + 0.05, t_ilha - 0.05)
+    titulo(c, [("A cada quadro da ", False), ("cena", True)], t_ilha, t1)
+    pn = Painel(c, t0 + 0.05, t_ilha - 0.05, **PEQUENO)
+    pn.cenario(t0 + 0.1, t_ilha - 0.05)
+    pn.personagem(t0 + 0.1, t_ilha - 0.05, [(t0, 115, TRILHA_Y)])
+    for k in range(2, 6):
+        pn.moeda(k, t0 + 0.15, t_ilha - 0.05)
+    pn.placar([(t0 + 0.3, 2)], t0 + 0.3, t_ilha - 0.05)
+    rotulo(c, "A cada quadro do jogo", "A cada quadro do jogo", DIREITA, 640, t0 + 0.5, t_ilha - 0.05,
+           estilo="codigo", largura=360)
+    passo = max(0.5, min(0.9, (t_agora - t_ilha) / 4))
+    for k in range(4):
+        t = t_ilha + 0.2 + passo * k
+        x = 140 + 280 * k
+        cartao(c, f"Quadro {k + 1}", x, 420, x + 240, 640, t, t1)
+        placar(c, x + 20, 475, [(t + 0.1, str(k))], t + 0.1, t1, tam=0.87)
+    rotulo(c, "A cada quadro da cena", "A cada quadro da cena", 640, 820, t_ilha + 0.4, t1, estilo="codigo",
+           tam="g")
+    # "para mostrar sempre o valor de agora": os quatro quadros piscam juntos.
+    moldura(c, "Sempre", 124, 404, 1236, 656, t_agora, t1, piscadas=3)
+    salvar(c, "a-cada-quadro")
+
+    c, t0, t1 = cena("Já saíram", "Por que o número não sobe", "em moeda nenhuma.", recua=0.3)
+    t_porque = p("Porque as moedas", t0)
+    placar(c, 1000, 430, [(t0 + 0.2, "5")], t0 + 0.1, t_porque - 0.05)
+    figura_solta(c, "Aventureiro · Dedé", "aventureiro-parado", 1100, 760, 260, t0 + 0.3, t_porque - 0.05)
+    rotulo(c, "Dúvida", "?", 1195, 340, t0 + 0.7, t_porque - 0.05, estilo="escuro", tam="g")
+    t0 = t_porque
+    titulo(c, [("Já ", False), ("saíram", True)], t0 + 0.05, t1)
+    chao3d(c, t0 + 0.05, t1)
+    for k, (x, y) in enumerate(TRILHA3):
+        vaga(c, f"Vaga {k + 1}", x, y, t0 + 0.15 + 0.08 * k, t1)
+    placar(c, 150, 320, [(t0 + 0.2, "5")], t0 + 0.2, t1)
+    personagem(c, "Aventureiro", t0 + 0.1, t1, [(t0 + 0.4, max(t0 + 2.4, t1 - 0.5), onde3(940, 660),
+                                                 onde3(250, 990))])
+    salvar(c, "ja-sairam")
+
+
+def a2p4():
+    """Moedas A2P4: a mesma pergunta do baú (do 2D para o 3D), chegar ao baú é um encontro, pelo menos 5 (4 não abre,
+    5 e 6 abrem) e a pergunta do Dedé (quem abre o baú: a animação abrir)."""
+    c, t0, t1 = cena("A pergunta do baú", "Na Aula 1, o baú do jogo 2D", "como encostar numa moeda.")
+    t_ilha = p("Na ilha, a pergunta é a mesma", t0)
+    t_monta = p("Agora a gente vai montar", t_ilha)
+    t_prim = p("Primeiro, o jogo precisa perceber", t_monta)
+    t_enc = p("Chegar ao baú é um encontro", t_prim)
+    titulo(c, [("A pergunta do ", False), ("baú", True)], t0 + 0.05, t_prim - 0.05)
+    titulo(c, [("Um ", False), ("encontro", True)], t_prim, t1)
+    em_cartao(c, "Baú 2D", "bau-fechado", 330, 720, 280, t0 + 0.15, t_prim - 0.05)
+    # "perguntava se moedas é pelo menos cinco": as moedas aparecem ao lado do baú, uma por uma.
+    t_perg = p("perguntava", t0)
+    for k in range(5):
+        figura_solta(c, f"Moeda 2D {k + 1}", "moeda", 540 + 70 * (k % 3), 900 - 70 * (k // 3), 80,
+                     t_perg + 0.2 * k, t_prim - 0.05)
+    balao_fala(c, "Pergunta do baú", "Tem pelo menos 5 moedas?", (420, 560), t0 + 0.5, t_prim - 0.05, tam=38,
+               maxw=440)
+    seta(c, "Para a ilha", (530, 760), (680, 760), t_ilha, t_prim - 0.05)
+    em_cartao(c, "Baú 3D", "bau-3d-fechado", 920, 740, 340, t_ilha + 0.2, t_prim - 0.05)
+    selo(c, "A mesma", 1080, 580, t_ilha + 0.6, t_prim - 0.05)
+    moldura(c, "Baú da ilha", 920 - 190, 740 - 190, 920 + 190, 740 + 190, t_monta, t_prim - 0.05, piscadas=2)
+    chao3d(c, t_prim, t1)
+    bau(c, 330, 830, t_prim + 0.1, t1, s=0.4)
+    chega = max(t_prim + 1.0, min(t_prim + 1.8, t_enc))
+    personagem(c, "Aventureiro", t_prim + 0.1, t1, [(t_prim + 0.3, chega, onde3(1000, 990), onde3(560, 880))])
+    rotulo(c, "Encontro", "Encontro", 660, 560, max(t_enc, chega + 0.1), t1, estilo="acao", tam="g")
+    mx, my = TRILHA3[2]
+    moeda(c, "Moeda · como", mx, my, t_prim + 0.2, t1=t1)
+    moldura(c, "Como a moeda", mx - 70, my - 150, mx + 70, my - 10, p("como encostar", t_enc), t1, piscadas=3)
+    salvar(c, "a-pergunta-do-bau")
+
+    c, t0, t1 = cena("Pelo menos 5", "Pronto: agora o se pergunta", "o baú abre.")
+    t_ou = p("ou seja", t0)
+    t_sim = p("Agora a resposta do sim", t_ou)
+    titulo(c, [("Pelo menos ", False), ("5", True)], t0 + 0.05, t_sim - 0.05)
+    titulo(c, [("O baú ", False), ("abre", True)], t_sim, t1)
+    cartao(c, "Linhas", 140, 330, 1220, 1000, t0 + 0.1, t1)
+    for k, (num, abre) in enumerate((("4", False), ("5", True), ("6", True))):
+        y, t = 350 + 215 * k, t0 + 0.4 + 0.45 * k
+        placar(c, 220, y + 10, [(t, num)], t, t1)
+        bau(c, 690, y + 190, t, t1, t_abre=(min(t_sim + 0.3, t1 - 0.8) if abre else None), s=0.26, brilho=False)
+        selo(c, f"Resposta {num}", 1060, y + 65, max(t_ou, t + 0.3), t1, ok=abre)
+    salvar(c, "pelo-menos-5")
+
+    # A pergunta do Dedé (quem abre o baú de verdade?) na coluna da direita; depois, a animação abrir, que já vem no
+    # modelo do baú: você só escolhe quando ela toca.
+    c, t0, t1 = cena("A animação abrir", "quem faz o baú abrir", "quando ela toca.", recua=0.5)
+    t_anim = p("A animação abrir", t0)
+    t_voce = p("Você só escolhe", t_anim)
+    em_cartao(c, "Baú · Dedé", "bau-3d-fechado", 1100, 640, 320, t0 + 0.1, t_anim - 0.05)
+    rotulo(c, "Dúvida", "?", 1195, 380, t0 + 0.5, t_anim - 0.05, estilo="escuro", tam="g")
+    t0 = t_anim
+    titulo(c, [("A animação ", False), ("abrir", True)], t0 + 0.05, t_voce - 0.05)
+    titulo(c, [("Você escolhe ", False), ("quando", True)], t_voce, t1)
+    cartao(c, "Baú que abre", 140, 340, 700, 1000, t0 + 0.05, t1)
+    bau(c, 420, 920, t0 + 0.15, t1, t_abre=max(t0 + 0.8, min(t0 + 1.2, t1 - 0.8)), s=0.6)
+    rotulo(c, "Abrir", "abrir", 960, 560, t0 + 0.3, t1, estilo="codigo", tam="g")
+    rotulo(c, "Quando", "Você escolhe quando", 960, 780, t_voce + 0.1, t1, estilo="termo", largura=400)
+    salvar(c, "a-animacao-abrir")
+
+
+def a2p5():
+    """Moedas A2P5: as duas respostas do aviso, o senão e o fecho (as três regras das moedas na ilha)."""
+    c, t0, t1 = cena("As duas respostas", "E, quando o baú abre", "as duas respostas!")
+    t_agora = p("Agora o aviso vai contar", t0)
+    titulo(c, [("O aviso não ", False), ("conta", True)], t0 + 0.05, t_agora - 0.05)
+    titulo(c, [("As duas ", False), ("respostas", True)], t_agora, t1)
+    chao3d(c, t0 + 0.05, t_agora - 0.05)
+    bau(c, 600, 880, t0 + 0.1, t_agora - 0.05, t_abre=t0 + 0.6, s=0.44)
+    aviso(c, [(t0 + 0.2, "Junte moedas para o baú. Leve a chave ao Farol.")], t_agora - 0.05, y=340)
+    em_cartao(c, "Aberto", "bau-3d-aberto", 300, 520, 220, t_agora + 0.1, t1)
+    rotulo(c, "Sim", "O baú abriu!", 800, 520, t_agora + 0.3, t1, estilo="reacao", largura=520)
+    em_cartao(c, "Fechado", "bau-3d-fechado", 300, 800, 220, t_agora + 0.6, t1)
+    rotulo(c, "Não", "Pede pelo menos 5", 800, 800, t_agora + 0.8, t1, estilo="escuro", largura=520)
+    selo(c, "Não abriu", 1090, 760, t_agora + 1.0, t1, ok=False)
+    salvar(c, "as-duas-respostas")
+
+    c, t0, t1 = cena("O senão", "Para a resposta do não", "esse espaço agora.")
+    t_so = p("Só que o", t0)
+    titulo(c, [("O espaço do ", False), ("não", True)], t0 + 0.05, t1)
+    em_cartao(c, "Aberto · então", "bau-3d-aberto", 300, 500, 220, t0 + 0.2, t1)
+    larg = largura_comum(c, ["então", "senão"], tam="g", estilo="codigo")
+    rotulo(c, "Então", "então", 640, 500, t0 + 0.35, t1, estilo="codigo", tam="g", largura=larg)
+    rotulo(c, "Resposta do sim", "O baú abriu!", 990, 500, t0 + 0.5, t1, estilo="reacao")
+    em_cartao(c, "Fechado · senão", "bau-3d-fechado", 300, 760, 220, t0 + 0.8, t1)
+    rotulo(c, "Senão", "senão", 640, 760, t0 + 0.95, t1, estilo="codigo", tam="g", largura=larg)
+    rotulo(c, "Resposta do não", "Pede pelo menos 5", 990, 760, t0 + 1.1, t1, estilo="escuro")
+    moldura(c, "Senão", 520, 690, 760, 830, t_so + 0.3, t1, piscadas=3)
+    salvar(c, "o-senao")
+
+    c, t0, t1 = cena("Pronto", "Pronto, você levou as moedas para a ilha", "pelo menos cinco!")
+    titulo(c, [("Moedas na ", False), ("ilha!", True)], t0 + 0.05, t1)
+    tres_regras_3d(c, t0, t1, p("cada moeda conta", t0), p("o número aparece", t0), p("e o baú abre", t0))
+    salvar(c, "pronto")
+
+
 PARTES = {(1, 1): a1p1, (1, 2): a1p2, (1, 3): a1p3, (1, 4): a1p4, (1, 5): a1p5, (1, 6): a1p6, (1, 7): a1p7,
-          (1, 8): a1p8}
+          (1, 8): a1p8, (2, 1): a2p1, (2, 2): a2p2, (2, 3): a2p3, (2, 4): a2p4, (2, 5): a2p5}
 PARTES[(AULA, PARTE)]()
