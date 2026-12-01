@@ -145,7 +145,7 @@ function preflight(input: unknown) {
       throw new Error("Documento interativo excede o orçamento estrutural.");
     if (typeof value === "string") {
       text += value.length;
-      if (text > 8_000_000) throw new Error("Documento interativo excede o orçamento textual.");
+      if (text > 24_000_000) throw new Error("Documento interativo excede o orçamento textual.");
     } else if (value && typeof value === "object") {
       if (ancestors.has(value)) throw new Error("Documento interativo contém ciclo estrutural.");
       ancestors.add(value);

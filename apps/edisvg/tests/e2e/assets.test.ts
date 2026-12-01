@@ -295,6 +295,20 @@ test("built resource panel imports, converts with consent, inserts reusable imag
     await page.keyboard.press("Delete");
     await page.getByRole("alert").filter({ hasText: "está em uso" }).waitFor();
     assert.equal(await page.locator(".scene-artwork svg use").count(), 2);
+    // Salvar no disco: the same bytes as a file named after the asset (here, the browser's
+    // download; the desktop app asks where with asset:save).
+    await imageTile.click({ button: "right" });
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("menuitem", { name: "Salvar no disco…" }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), "Pixel.png");
+    const saved = await download.path();
+    assert.ok(saved);
+    assert.deepEqual(
+      new Uint8Array(await readFile(saved)),
+      new Uint8Array(decodeAssetData(imageFixture().data)),
+    );
     const stored = await page.evaluate(() => localStorage.getItem("edisvg-project"));
     assert.ok(stored);
     await page.reload();

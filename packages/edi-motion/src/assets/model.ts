@@ -9,7 +9,7 @@ import {
   inspectFontLayoutScripts,
   UnsupportedLayoutTableError,
 } from "./font";
-import { ASSET_BASE64_CHARS, ASSET_BYTES, CATALOG_BYTES, IMAGE_PIXELS } from "./limits";
+import { ASSET_BASE64_CHARS, ASSET_BYTES, CATALOG_BYTES, CATALOG_PIXELS } from "./limits";
 import { inspectPng, validatePngData } from "./png";
 import { inspectWav } from "./wav";
 import { isXmlText } from "./xmlText";
@@ -200,7 +200,7 @@ export function parseAssetCatalog(input: unknown): Asset[] {
       (value.channels === 1 || value.channels === 2)
     )
       declaredSamples += value.frames * value.channels;
-    if (declaredPixels > IMAGE_PIXELS || declaredSamples > 2_880_000)
+    if (declaredPixels > CATALOG_PIXELS || declaredSamples > 2_880_000)
       throw new Error("Catálogo excede orçamento de pixels/amostras antes da decodificação.");
   }
   let encoded = 0;
@@ -231,7 +231,7 @@ export function parseAssetCatalog(input: unknown): Asset[] {
     bytes += asset.byteLength;
     if (asset.kind === "image") pixels += asset.width * asset.height;
     else if (asset.kind === "audio") samples += asset.frames * asset.channels;
-    if (bytes > CATALOG_BYTES || pixels > IMAGE_PIXELS || samples > 2_880_000)
+    if (bytes > CATALOG_BYTES || pixels > CATALOG_PIXELS || samples > 2_880_000)
       throw new Error("Catálogo excede orçamento de bytes/pixels/amostras.");
     assets.push(asset);
   }

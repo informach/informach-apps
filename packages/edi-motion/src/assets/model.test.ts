@@ -25,7 +25,8 @@ function image(): Asset {
   };
 }
 test("aggregate pixel/sample declarations fail before reading or decoding asset bodies", () => {
-  const hugeImages = [0, 1].map(() => ({
+  // 4 × 16 M pixels: past the catalog's 48 M.
+  const hugeImages = [0, 1, 2, 3].map(() => ({
     kind: "image",
     width: 4000,
     height: 4000,
@@ -75,7 +76,10 @@ test("base64 validation is canonical and stack-bounded on near-limit binary cont
   expect(decoded[3500000]).toBe(bytes[3500000]);
   expect(() => decodeAssetData("Zh==")).toThrow(/canônico/);
   expect(() => decodeAssetData("Zg==\n")).toThrow(/inválido/);
-  expect(() => parseAssetCatalog([{ data: encoded }, { data: encoded }])).toThrow(/orçamento/);
+  // 4 × 3,9 MB: past the catalog's 12 MB before any body is decoded.
+  expect(() => parseAssetCatalog(Array.from({ length: 4 }, () => ({ data: encoded })))).toThrow(
+    /orçamento/,
+  );
 });
 test("audio metadata is derived from the actual bounded PCM stream and retained without time rounding", () => {
   const bytes = wav(),

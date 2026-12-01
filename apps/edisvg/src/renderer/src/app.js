@@ -584,6 +584,8 @@ function render() {
         ({ node }) => node.id === state.selected && node.tag === "text",
       )?.node.id,
       importNative: window.desktop ? () => window.desktop.importAsset() : undefined,
+      saveNative: window.desktop ? (asset) => window.desktop.saveAsset(asset) : undefined,
+      notify,
       execute(commands) {
         transact(commands);
         render();

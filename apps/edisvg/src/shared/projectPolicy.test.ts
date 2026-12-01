@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { serializeProject } from "./projectPolicy";
+import { PROJECT_BYTES, serializeProject } from "./projectPolicy";
 
 test("file and transaction serialization use a UTF-8 budget including pretty-print overhead", () => {
   assert.equal(serializeProject({ a: "á" }), '{\n  "a": "á"\n}');
-  assert.throws(() => serializeProject({ value: "😀".repeat(2_000_000) }), /muito grande/);
+  assert.throws(() => serializeProject({ value: "😀".repeat(PROJECT_BYTES / 4) }), /muito grande/);
 });
 test("serialization rejects repeated oversized content before constructing full JSON, and does not mistake shared values for cycles", () => {
   assert.throws(
     () =>
       serializeProject({
-        boards: Array.from({ length: 100 }, () => ({ source: "x".repeat(100000) })),
+        boards: Array.from({ length: 100 }, () => ({ source: "x".repeat(PROJECT_BYTES / 80) })),
       }),
     /grande/,
   );

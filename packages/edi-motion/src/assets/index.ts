@@ -34,7 +34,13 @@ export {
   type SlicedImage,
   slicedImageSchema,
 } from "./imagePresentation";
-export { ASSET_BYTES, AUDIO_SECONDS, CATALOG_BYTES, IMAGE_PIXELS } from "./limits";
+export {
+  ASSET_BYTES,
+  AUDIO_SECONDS,
+  CATALOG_BYTES,
+  CATALOG_PIXELS,
+  IMAGE_PIXELS,
+} from "./limits";
 export {
   type Asset,
   type AudioAsset,

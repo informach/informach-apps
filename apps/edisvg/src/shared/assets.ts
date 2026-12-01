@@ -2,6 +2,8 @@ import { identityTransform } from "@informach/edi-motion";
 import {
   type Asset,
   assetIdSchema,
+  CATALOG_BYTES,
+  CATALOG_PIXELS,
   fontFallbackIdsSchema,
   fontStackIds,
   parseAsset,
@@ -60,6 +62,83 @@ export const assetCommandSchema = z.discriminatedUnion("operation", [
     value: z.unknown(),
   }),
 ]);
+
+/** The catalog's limits (parseAssetCatalog): how many assets, and audio samples in all. */
+export const CATALOG_ASSETS = 256;
+export const CATALOG_SAMPLES = 2_880_000;
+const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1).replace(".", ",")} MB`;
+
+/** What the catalog's limits count of an asset (a font still waiting for its rights counts too). */
+export type SizedAsset =
+  | Pick<Extract<Asset, { kind: "image" }>, "id" | "kind" | "byteLength" | "width" | "height">
+  | Pick<Extract<Asset, { kind: "audio" }>, "id" | "kind" | "byteLength" | "frames" | "channels">
+  | Pick<Extract<Asset, { kind: "font" }>, "id" | "kind" | "byteLength">;
+/**
+ * Whether `incoming` fits beside `current` (the catalog's limits of parseAssetCatalog), counted
+ * before the import so the person reads what is over and by how much instead of the parser's
+ * refusal. An asset already in the catalog (same content, same id) is not counted again; with
+ * `leaving`, those assets go out first (a replaced file).
+ */
+export function catalogRoom<T extends SizedAsset>(
+  current: readonly SizedAsset[],
+  incoming: readonly T[],
+  leaving: readonly string[] = [],
+) {
+  const out = new Set(leaving),
+    kept = current.filter((asset) => !out.has(asset.id)),
+    ids = new Set(kept.map((asset) => asset.id)),
+    fresh: T[] = [];
+  for (const asset of incoming)
+    if (!ids.has(asset.id)) {
+      ids.add(asset.id);
+      fresh.push(asset);
+    }
+  const sum = (list: readonly SizedAsset[], of: (asset: SizedAsset) => number) =>
+    list.reduce((total, asset) => total + of(asset), 0);
+  const bytesOf = (asset: SizedAsset) => asset.byteLength,
+    pixelsOf = (asset: SizedAsset) => (asset.kind === "image" ? asset.width * asset.height : 0),
+    samplesOf = (asset: SizedAsset) => (asset.kind === "audio" ? asset.frames * asset.channels : 0);
+  const had = sum(kept, bytesOf),
+    adding = sum(fresh, bytesOf),
+    bytes = had + adding,
+    pixels = sum(kept, pixelsOf) + sum(fresh, pixelsOf),
+    samples = sum(kept, samplesOf) + sum(fresh, samplesOf),
+    count = kept.length + fresh.length;
+  const over =
+    count > CATALOG_ASSETS
+      ? `Não cabe: o projeto ficaria com ${count} recursos; o limite é ${CATALOG_ASSETS}. Exclua recursos sem uso (os esmaecidos) ou escolha menos.`
+      : bytes > CATALOG_BYTES
+        ? `Não cabe: o projeto tem ${megabytes(had)} de recursos e ${fresh.length === 1 ? "este soma" : "a escolha soma"} ${megabytes(adding)}; o limite é ${megabytes(CATALOG_BYTES)} somados. Exclua recursos sem uso (os esmaecidos) ou ${fresh.length === 1 ? "use um arquivo menor" : "escolha menos"}.`
+        : pixels > CATALOG_PIXELS
+          ? `Não cabe: as imagens somariam ${(pixels / 1_000_000).toFixed(1).replace(".", ",")} milhões de pixels; o limite é ${CATALOG_PIXELS / 1_000_000} milhões (cerca de 23 imagens de 1920 × 1080). Exclua imagens sem uso ou use imagens menores.`
+          : samples > CATALOG_SAMPLES
+            ? "Não cabe: os áudios passariam do limite somado do projeto (cerca de 60 s em mono ou 30 s em estéreo, a 48 kHz). Exclua áudios sem uso ou use trechos mais curtos."
+            : null;
+  return { fresh, bytes, adding, pixels, samples, count, over };
+}
+
+/** The file extension of an asset's bytes, by its type. */
+export function assetExtension(asset: Pick<Asset, "mime">) {
+  return { "image/png": "png", "audio/wav": "wav", "font/ttf": "ttf", "font/otf": "otf" }[
+    asset.mime
+  ];
+}
+/**
+ * The file name an asset is saved to disk under (Salvar no disco): its name without an extension
+ * it already ends with, without the characters Windows refuses in a name, and the extension of
+ * its type ("fundo-farol (Estúdio).png").
+ */
+export function assetFileName(asset: Pick<Asset, "name" | "mime">) {
+  const extension = assetExtension(asset);
+  const base = asset.name
+    .replace(/\.(png|wav|ttf|otf|woff|ttc|otc)$/i, "")
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are refused in a Windows file name.
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
+    .replace(/[. ]+$/, "")
+    .trim();
+  return `${base || "recurso"}.${extension}`;
+}
+
 /**
  * How many places use each asset: image nodes, the font stacks of texts, audio bindings and the
  * project's default fonts, over every artboard. An asset absent from the map is unused.

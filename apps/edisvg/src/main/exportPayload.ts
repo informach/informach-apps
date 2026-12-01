@@ -1,5 +1,6 @@
 import { parseAnimationArtifact } from "@informach/edi-motion/animation-artifact";
 import { z } from "zod";
+import { PROJECT_BYTES } from "../shared/projectPolicy";
 
 /** A file name the editor suggests (no folder, no reserved characters); the person can change it. */
 export const suggestedNameSchema = z
@@ -57,13 +58,17 @@ export function parseExportPayload(input: unknown): {
     input === null ||
     !("content" in input) ||
     typeof input.content !== "string" ||
-    input.content.length > 13333336
+    input.content.length > PROJECT_BYTES
   )
     throw new Error("Exportação inválida ou excessiva.");
   const value = z.union([textSchema, binarySchema]).parse(input, { jitless: true });
   const named = value.name ? { name: value.name } : {};
   if (value.encoding === "base64") {
-    if (value.content.length % 4 !== 0 || /[^A-Za-z0-9+/=]/.test(value.content))
+    if (
+      value.content.length > 13333336 ||
+      value.content.length % 4 !== 0 ||
+      /[^A-Za-z0-9+/=]/.test(value.content)
+    )
       throw new Error("Arquivo binário inválido.");
     const content = Buffer.from(value.content, "base64");
     if (
@@ -75,7 +80,11 @@ export function parseExportPayload(input: unknown): {
       throw new Error("Pacote ZIP inválido ou excessivo.");
     return { extension: value.extension, content, ...named };
   }
-  if (Buffer.byteLength(value.content, "utf8") > 10000000)
+  // The project as JSON is as large as the project file can be; every other export stops at 10 MB.
+  if (
+    Buffer.byteLength(value.content, "utf8") >
+    (value.extension === "edisvg.json" ? PROJECT_BYTES : 10000000)
+  )
     throw new Error("Exportação excede 10 MB.");
   if (value.extension === "edi-animation.json") parseAnimationArtifact(value.content);
   return { extension: value.extension, content: value.content, ...named };

@@ -4,11 +4,13 @@ import {
   assetDataUri,
   assetFontFamily,
   CATALOG_BYTES,
+  decodeAssetData,
   type FontAsset,
   fontAssetCss,
 } from "@informach/edi-motion/assets";
 import { type DragEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { assetFileName, CATALOG_ASSETS, catalogRoom, type SizedAsset } from "../../shared/assets";
 import type { Artboard } from "../../shared/project";
 import { type AssetImport, completeAssetImport, prepareAssetImport } from "./asset-import";
 import "./asset-panel.css";
@@ -37,6 +39,9 @@ interface Props {
   /** How many places use each asset (shared/assets.ts assetUsage). */
   usage: Map<string, number>;
   importNative?: () => Promise<Input | null>;
+  /** Salvar no disco in the desktop app (asset:save); without it, the browser downloads it. */
+  saveNative?: (asset: Asset) => Promise<{ saved: boolean; name?: string }>;
+  notify?: (message: string) => void;
   execute(commands: unknown[]): void;
   selectedTextId?: string;
   board?: Artboard;
@@ -176,7 +181,16 @@ function AssetTile({
   );
 }
 
-function AssetPanel({ assets, usage, importNative, execute, selectedTextId, board }: Props) {
+function AssetPanel({
+  assets,
+  usage,
+  importNative,
+  saveNative,
+  notify,
+  execute,
+  selectedTextId,
+  board,
+}: Props) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [pending, setPendingState] = useState<Pending | null>(session.pending),
@@ -230,6 +244,15 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
       return false;
     }
   };
+  /**
+   * Whether `asset` fits in the catalog (with `also`, files of this same import before it), or
+   * the reason in the panel: how much is used and how much it adds, not the parser's refusal.
+   */
+  const fits = (asset: SizedAsset, name: string, replaceId?: string, also: SizedAsset[] = []) => {
+    const room = catalogRoom([...assets, ...also], [asset], replaceId ? [replaceId] : []);
+    if (room.over) setError(`${name}: ${room.over}`);
+    return !room.over;
+  };
   const run = async (work: (signal: AbortSignal) => Promise<void>) => {
     if (controller.current) return;
     const task = new AbortController();
@@ -255,7 +278,8 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
    */
   const drain = () =>
     run(async (signal) => {
-      const commands: unknown[] = [];
+      const commands: unknown[] = [],
+        added: SizedAsset[] = [];
       try {
         while (session.queue.length && !session.pending) {
           const next = session.queue[0];
@@ -275,7 +299,8 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
             setPending({ prepared, ...(next.replaceId ? { replaceId: next.replaceId } : {}) });
             setRights(false);
             setNotice("");
-          } else
+          } else if (fits(prepared.asset, next.name, next.replaceId, added)) {
+            added.push(prepared.asset);
             commands.push(
               next.replaceId
                 ? {
@@ -286,6 +311,7 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
                   }
                 : { type: "asset", operation: "put", value: prepared.asset },
             );
+          }
         }
       } finally {
         if (commands.length && !signal.aborted) apply(commands);
@@ -338,6 +364,8 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
     run(async (signal) => {
       const { prepared, replaceId } = current;
       if (prepared.kind === "font" && !rights) throw new Error("Confirme os direitos da fonte.");
+      const room = catalogRoom(assets, [prepared.asset], replaceId ? [replaceId] : []);
+      if (room.over) throw new Error(room.over);
       const asset = await completeAssetImport(
         prepared,
         signal,
@@ -362,6 +390,27 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
       apply([
         { type: "asset", operation: "set-font", assetId: asset.id, targetId: selectedTextId },
       ]);
+  };
+  /** Salvar no disco: the asset as its own file, to import into another project with +. */
+  const save = async (asset: Asset) => {
+    setError("");
+    try {
+      if (saveNative) {
+        const result = await saveNative(asset);
+        if (result.saved)
+          notify?.(`${result.name ?? asset.name} salvo. Importe com + em outro projeto.`);
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(
+        new Blob([new Uint8Array(decodeAssetData(asset.data))], { type: asset.mime }),
+      );
+      link.download = assetFileName(asset);
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 0);
+    } catch (error) {
+      if (mounted.current) setError(failure(error, "Não foi possível salvar o recurso."));
+    }
   };
   const remove = (asset: Asset) => {
     if (apply([{ type: "asset", operation: "remove", assetId: asset.id }])) setSelected(null);
@@ -397,6 +446,7 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
     if (items.length) items.push({ separator: true });
     items.push(
       { id: "replace", label: "Substituir arquivo…", group: "Recurso" },
+      { id: "save", label: "Salvar no disco…", group: "Recurso" },
       { id: "rename", label: "Renomear", group: "Recurso", shortcut: "F2" },
       { separator: true },
       {
@@ -420,6 +470,7 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
         if (id === "insert") insert(asset);
         else if (id === "notice" && asset.kind === "font") setReading(asset);
         else if (id === "replace") pick(asset.id);
+        else if (id === "save") void save(asset);
         else if (id === "rename") rename(asset);
         else if (id === "remove") remove(asset);
       },
@@ -603,7 +654,7 @@ function AssetPanel({ assets, usage, importNative, execute, selectedTextId, boar
       )}
       <p className="asset-footer micro" title={FORMATS}>
         {(size / 1000000).toFixed(1).replace(".", ",")} / {CATALOG_BYTES / 1000000} MB ·{" "}
-        {assets.length} / 256
+        {assets.length} / {CATALOG_ASSETS}
       </p>
       {board && hasAudio && (
         <details

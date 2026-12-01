@@ -12,8 +12,9 @@ import {
 import { atomicWrite } from "@informach/edi-desktop/files";
 import { createEdiDesktop, desktopIpc as ipcMain } from "@informach/edi-desktop/main";
 import { REQUESTS_FOLDER } from "@informach/edi-link/contract";
-import { ASSET_BYTES } from "@informach/edi-motion/assets";
+import { ASSET_BYTES, decodeAssetData, parseAsset } from "@informach/edi-motion/assets";
 import { app, BrowserWindow, dialog, Menu } from "electron";
+import { assetExtension, assetFileName } from "../shared/assets";
 import { newProject, parseProject } from "../shared/project.js";
 import { createBridge } from "./aiBridge.js";
 import { readBoundedBytes } from "./boundedBytes";
@@ -933,6 +934,26 @@ app
       const bytes = await readBoundedBytes(path, ASSET_BYTES);
       desktop.assertAccess();
       return { name: basename(path), bytes };
+    });
+    // Salvar no disco: one asset of the catalog as its own file (PNG, WAV, TTF/OTF), to bring it
+    // into another project with Importar recurso. The asset is checked again here (content and
+    // hash), so what is written is a valid file of its type.
+    handle("asset:save", async (value) => {
+      if (!initialized) throw new Error("Aguarde a recuperação do projeto.");
+      const asset = parseAsset(value);
+      const extension = assetExtension(asset);
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: join(
+          files.status().path ? dirname(files.status().path) : (folderFor("documents") ?? ""),
+          assetFileName(asset),
+        ),
+        filters: [{ name: `Recurso ${extension.toUpperCase()}`, extensions: [extension] }],
+        properties: ["dontAddToRecent"],
+      });
+      if (result.canceled || !result.filePath) return { saved: false };
+      desktop.assertAccess();
+      await atomicWrite(result.filePath, decodeAssetData(asset.data));
+      return { saved: true, name: basename(result.filePath) };
     });
     handle("project:open", () => {
       if (!initialized) throw new Error("A recuperação precisa terminar antes da edição.");

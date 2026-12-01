@@ -10,7 +10,7 @@ import {
   wideImageFixture,
 } from "../../tests/assetFixtures";
 import { inspectAssets } from "./assetInspection";
-import { applyAsset, assetUsage } from "./assets";
+import { applyAsset, assetFileName, assetUsage, CATALOG_ASSETS, catalogRoom } from "./assets";
 import { compileArtboard, renderEditorComposition } from "./components";
 import { executeDocumentTransaction } from "./documentCommands";
 import { createHistory } from "./history.js";
@@ -260,4 +260,65 @@ test("the asset panel counts uses, inserts an image where it was dropped and rep
       }),
     /mesmo arquivo/,
   );
+});
+
+test("catalogRoom says before importing what fits and, when not, what is over and by how much", () => {
+  const id = (n: number) => `asset-${n.toString(16).padStart(64, "0")}`;
+  const image = (n: number, byteLength: number, width = 10, height = 10) => ({
+    ...imageFixture(),
+    id: id(n),
+    name: `imagem ${n}`,
+    byteLength,
+    width,
+    height,
+  });
+  const current = [image(1, 2_900_000), image(2, 500_000), image(7, 8_000_000)];
+  // The same content (same id) already here is not counted again.
+  const same = catalogRoom(current, [image(1, 2_900_000), image(3, 500_000)]);
+  assert.deepEqual(
+    same.fresh.map((asset) => asset.id),
+    [id(3)],
+  );
+  assert.equal(same.adding, 500_000);
+  assert.equal(same.bytes, 11_900_000);
+  assert.equal(same.count, 4);
+  assert.equal(same.over, null);
+  // Up to the limit exactly fits; one byte more does not, with how much is used and added.
+  assert.equal(catalogRoom(current, [image(3, 600_000)]).over, null);
+  const over = catalogRoom(current, [image(3, 1_300_000)]);
+  assert.match(over.over ?? "", /11,4 MB de recursos e este soma 1,3 MB; o limite é 12,0 MB/);
+  assert.match(
+    catalogRoom(current, [image(3, 700_000), image(4, 700_000)]).over ?? "",
+    /a escolha soma 1,4 MB.*escolha menos/,
+  );
+  // A replaced file goes out first.
+  assert.equal(catalogRoom(current, [image(3, 3_400_000)], [id(1), id(2)]).over, null);
+  // Pixels and the number of assets have their own words.
+  assert.match(
+    catalogRoom([image(1, 10, 8000, 4000)], [image(2, 10, 8000, 3000)]).over ?? "",
+    /56,0 milhões de pixels; o limite é 48 milhões/,
+  );
+  const many = Array.from({ length: CATALOG_ASSETS }, (_, n) => image(n + 10, 10));
+  assert.match(catalogRoom(many, [image(1, 10)]).over ?? "", /257 recursos; o limite é 256/);
+  // Audio samples too.
+  const audio = { ...audioFixture(), id: id(5), frames: 2_000_000, channels: 1 as const };
+  assert.match(
+    catalogRoom([audio], [{ ...audio, id: id(6) }]).over ?? "",
+    /áudios passariam do limite/,
+  );
+});
+
+test("Salvar no disco names the file after the asset, with the extension of its type", () => {
+  assert.equal(
+    assetFileName({ name: "fundo-farol (Estúdio)", mime: "image/png" }),
+    "fundo-farol (Estúdio).png",
+  );
+  assert.equal(assetFileName({ name: "mural.png", mime: "image/png" }), "mural.png");
+  assert.equal(assetFileName({ name: "Baloo 2.woff", mime: "font/ttf" }), "Baloo 2.ttf");
+  assert.equal(assetFileName({ name: "Nunito 700", mime: "font/otf" }), "Nunito 700.otf");
+  assert.equal(
+    assetFileName({ name: 'a<b>:c"d/e\\f|g?h*', mime: "audio/wav" }),
+    "a-b--c-d-e-f-g-h-.wav",
+  );
+  assert.equal(assetFileName({ name: "...", mime: "image/png" }), "recurso.png");
 });

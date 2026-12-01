@@ -77,6 +77,7 @@ contextBridge.exposeInMainWorld("desktop", {
   exportAlphaWebm: (input) => ipcRenderer.invoke("export:alpha-webm", input),
   onPipelineProgress: (callback) => subscribe("pipeline:progress", callback),
   importAsset: () => ipcRenderer.invoke("asset:import"),
+  saveAsset: (asset) => ipcRenderer.invoke("asset:save", asset),
   projectOpen: () => ipcRenderer.invoke("project:open"),
   projectSave: (project, as = false) => ipcRenderer.invoke("project:save", project, as),
   projectChanged: (project) => ipcRenderer.invoke("project:changed", project),

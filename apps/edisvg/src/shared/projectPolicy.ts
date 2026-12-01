@@ -1,4 +1,5 @@
-export const PROJECT_BYTES = 8_000_000;
+/** The project file: the asset catalog (12 MB, about 16 MB in base64) plus the scene. */
+export const PROJECT_BYTES = 24_000_000;
 
 /** Transactions and file writes use the same serialized UTF-8 budget. */
 export function serializeProject(project: unknown): string {
