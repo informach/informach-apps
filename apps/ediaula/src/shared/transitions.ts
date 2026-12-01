@@ -1,4 +1,5 @@
-import { adjacency, CUT_TOUCH, clipEnd } from "./timeline.ts";
+import { DEFAULT_TRANSFORM } from "./compose.ts";
+import { adjacency, CUT_TOUCH, clipEnd, sourceAt, sourceEnd } from "./timeline.ts";
 import type { Clip, Project } from "./types.ts";
 
 /**
@@ -222,6 +223,8 @@ export function withTransitions(project: Project): DerivedProject {
   const clips = new Map<string, DerivedClip>(project.clips.map((c) => [c.id, { ...c }]));
   const cutFx: CutFx[] = [];
   const previous = adjacency(project.clips);
+  /** Tails that go on in the incoming clip's shape (sameShot), by the outgoing clip's id. */
+  const shapedBy = new Map<string, Clip>();
   for (const b of project.clips) {
     if (!b.transition) continue;
     const a = previous.get(b.id);
@@ -249,6 +252,7 @@ export function withTransitions(project: Project): DerivedProject {
     // The outgoing picture continues over the incoming one and goes away. For the glitch it lingers
     // in broken blocks during the second half.
     const tail = kind === "glitch" ? d / 2 : d;
+    if (sameShot(a, b)) shapedBy.set(a.id, b);
     A.tail = tail;
     A.duration = a.duration + tail;
     A.drawAfter = true;
@@ -265,9 +269,80 @@ export function withTransitions(project: Project): DerivedProject {
   }
   return {
     ...project,
-    clips: project.clips.map((c) => clips.get(c.id)!),
+    clips: project.clips.flatMap((c) => {
+      const A = clips.get(c.id)!;
+      const b = shapedBy.get(c.id);
+      return b && A.tail ? shapedTail(A, b) : [A];
+    }),
     ...(cutFx.length ? { cutFx } : {}),
   };
+}
+
+/** The fields that make a picture's shape: its crop and its mask. */
+const SHAPE = ["crop", "mask", "polygon", "corner", "feather"] as const;
+
+/**
+ * The incoming clip goes on with the same shot as the outgoing one (the same media, from the
+ * source second the outgoing one stops at) in another shape: the video was split to crop it or
+ * mask it from there on. The outgoing tail then shows the very frames the incoming clip shows, and
+ * drawn in its own shape it showed what the incoming clip's mask hides (a stain in the shot,
+ * fading over the masked clip). Only where the shape alone tells them apart: no movement
+ * keyframes, turn, mirroring or device of their own, and no frame held.
+ */
+function sameShot(a: Clip, b: Clip): boolean {
+  const ta = a.transform;
+  const tb = b.transform;
+  const shape = (t: Clip["transform"]): string => JSON.stringify(SHAPE.map((k) => t?.[k] ?? null));
+  return (
+    a.assetId === b.assetId &&
+    Math.abs(sourceEnd(a) - b.in) < 0.02 &&
+    shape(ta) !== shape(tb) &&
+    !a.keyframes?.length &&
+    !(a as DerivedClip).sourceStop &&
+    !ta?.device &&
+    !tb?.device &&
+    !ta?.rotation &&
+    !tb?.rotation &&
+    !!ta?.flipH === !!tb?.flipH &&
+    !!ta?.flipV === !!tb?.flipV
+  );
+}
+
+/**
+ * The outgoing clip of a sameShot cut in two pieces: up to the cut as it is, then its tail as a
+ * piece of its own in the incoming clip's shape (where it is, at its size, with the same frames
+ * as before), so nothing the incoming mask hides shows during the transition.
+ */
+function shapedTail(A: DerivedClip, b: Clip): DerivedClip[] {
+  const tail = A.tail ?? 0;
+  const cut = A.start + A.duration - tail;
+  const {
+    tail: _tail,
+    drawAfter: _drawAfter,
+    tailFx: _tailFx,
+    fadeOut: _fadeOut,
+    exit: _exit,
+    ...head
+  } = A;
+  const { enter: _enter, fadeIn: _fadeIn, ...rest } = A;
+  const transform = { ...(A.transform ?? DEFAULT_TRANSFORM) };
+  for (const k of SHAPE) {
+    const v = b.transform?.[k];
+    if (v === undefined) delete transform[k];
+    else Object.assign(transform, { [k]: v });
+  }
+  return [
+    { ...head, duration: A.duration - tail },
+    {
+      ...rest,
+      id: `${A.id}~cauda`,
+      sourceId: A.sourceId ?? A.id,
+      start: cut,
+      duration: tail,
+      in: sourceAt(A, cut),
+      transform,
+    },
+  ];
 }
 
 // ---- Shared curves ----
