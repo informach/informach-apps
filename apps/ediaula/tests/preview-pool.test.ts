@@ -74,8 +74,17 @@ test("a transition's tail plays on the other element at the same time", () => {
 });
 
 test("the cut-out avatar's picture follows its voice while the voice plays", () => {
-  assert.equal(pictureTarget(3, { time: 3.04, playing: true, seeking: false }), 3.04);
-  assert.equal(pictureTarget(3, { time: 3.04, playing: false, seeking: false }), 3);
-  assert.equal(pictureTarget(3, { time: 9, playing: true, seeking: true }), 3);
-  assert.equal(pictureTarget(3, null), 3);
+  const piece = { from: 2, to: 6 };
+  assert.equal(pictureTarget(3, { time: 3.04, playing: true, seeking: false }, piece), 3.04);
+  assert.equal(pictureTarget(3, { time: 3.04, playing: false, seeking: false }, piece), 3);
+  assert.equal(pictureTarget(3, { time: 9, playing: true, seeking: true }, piece), 3);
+  assert.equal(pictureTarget(3, null, piece), 3);
+});
+
+test("right after a cut the avatar holds the piece's first frame, never one that was cut out", () => {
+  // The voice just started at 2, but is heard 30 ms later: its heard position is before the piece.
+  const piece = { from: 2, to: 6 };
+  assert.equal(pictureTarget(2.01, { time: 1.97, playing: true, seeking: false }, piece), 2);
+  // Nor past its end (the voice ahead of the clock at the last frame).
+  assert.equal(pictureTarget(5.99, { time: 6.1, playing: true, seeking: false }, piece), 6);
 });

@@ -105,11 +105,16 @@ export function servedBy(
 /**
  * Where a playing picture should be: on the clock, or, for the cut-out avatar, where its voice
  * is (the voice follows the clock and the picture follows the voice), while the voice plays the
- * same piece and is not seeking.
+ * same piece and is not seeking. Always within the piece (`from`–`to`, source seconds): the voice
+ * is heard a few milliseconds after its position, so right after a cut it is still before the
+ * piece's first frame, and following it there showed a frame that was cut out (a blink at every
+ * cut of the avatar, however well joined); the picture holds the first frame instead.
  */
 export function pictureTarget(
   clock: number,
   voice: { time: number; playing: boolean; seeking: boolean } | null,
+  piece: { from: number; to: number },
 ): number {
-  return voice?.playing && !voice.seeking ? voice.time : clock;
+  const at = voice?.playing && !voice.seeking ? voice.time : clock;
+  return Math.min(Math.max(at, piece.from), Math.max(piece.from, piece.to));
 }

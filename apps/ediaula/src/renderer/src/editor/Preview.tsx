@@ -785,10 +785,15 @@ export function Preview(): ReactNode {
                     seeking: voice.seeking,
                   }
                 : null,
+              { from: c.in, to: c.in + (clipEnd(c) - c.start) * clipSpeed(c) },
             );
             if (el.paused) {
               if (el.playbackRate !== elementRate(r)) el.playbackRate = elementRate(r);
-              if (Math.abs(el.currentTime - target) > frame / 2) el.currentTime = target;
+              // The element waiting at the piece's first frame starts from there: the clock is a
+              // tick past the cut, and seeking that much stalled the decoder right at the cut (the
+              // avatar's VP9 decodes from its last keyframe); the drift correction absorbs it.
+              if (Math.abs(el.currentTime - target) > 2 * frame * Math.max(1, Math.abs(r)))
+                el.currentTime = target;
               void el.play().catch(() => undefined);
             } else {
               // Picture and voice follow their clock the same way (shared/playbackSync.ts).
