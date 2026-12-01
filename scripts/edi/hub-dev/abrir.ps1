@@ -25,6 +25,20 @@ param(
 )
 . (Join-Path $PSScriptRoot "comum.ps1")
 $ErrorActionPreference = "Stop"
+# O PATH vem do registro (sistema e usuário, o atual mesmo se o Explorer ficou com um velho) e
+# depois o herdado, entrada por entrada e sem aspas. Um desinstalador deixou uma vez uma aspa solta
+# no PATH do sistema (`C:\Program Files\Tailscale"`): o cmd junta tudo o que vem depois dela num
+# caminho só e o atalho falhou com "'pnpm' não é reconhecido".
+$env:Path = (
+  @(
+    [Environment]::GetEnvironmentVariable("Path", "Machine"),
+    [Environment]::GetEnvironmentVariable("Path", "User"),
+    $env:Path
+  ) -join ";" -split ";" |
+    ForEach-Object { $_.Trim().Trim('"') } |
+    Where-Object { $_ } |
+    Select-Object -Unique
+) -join ";"
 New-Item -ItemType Directory -Force $EdiRegistros | Out-Null
 $registro = Get-EdiRegistro $Ferramenta
 function Registrar([string]$Mensagem) {
