@@ -61,18 +61,29 @@ for o in objs:
         o.parent = pivo
         o.matrix_parent_inverse = pivo.matrix_world.inverted()
 
+
+
+def foto(nome, quadro):
+    """Troca de clipe com o mesmo número de quadro não reavalia a pose: passa por outro quadro antes."""
+    sc = bpy.context.scene
+    sc.frame_set(quadro + 1)
+    sc.frame_set(quadro)
+    render(nome, quadro)
+
+
 base = SAIDA
 for direcao, graus in DIRECOES.items():
     pivo.rotation_euler = (0, 0, math.radians(graus))
     bpy.context.view_layer.update()
     pasta = os.path.join(base, direcao)
     os.makedirs(pasta, exist_ok=True)
-    # ilha_render.render grava em SAIDA: o nome leva a subpasta.
-    clipe(objs, "parado")
-    render(os.path.join(direcao, f"{PREFIXO}-{direcao}-parado"), 1)
+    # ilha_render.render grava em SAIDA: o nome leva a subpasta. O passo antes do parado, na ordem do
+    # jardim-render-modelos.py: com o parado primeiro, a pose do clipe não troca e ele sai no passo.
     if faixa:
         clipe(objs, "andando")
         a, b = faixa
         for k in range(4):
-            render(os.path.join(direcao, f"{PREFIXO}-{direcao}-andando-{k + 1}"), a + round((b - a) * k / 4))
+            foto(os.path.join(direcao, f"{PREFIXO}-{direcao}-andando-{k + 1}"), a + round((b - a) * k / 4))
+    clipe(objs, "parado")
+    foto(os.path.join(direcao, f"{PREFIXO}-{direcao}-parado"), 1)
 print("direções:", ", ".join(DIRECOES), "| andando:", bool(faixa))
