@@ -270,3 +270,8 @@ da animação de cada uma:
   é fotografado de novo. Quando um nível novo der animação a um personagem que tinha um quadro só, fotografar as
   direções e os quadros dele antes de fazer as cenas.
 - No 3D, mesma luz, câmera e escala por pixel em todas as direções (o Blender não roda durante gravação).
+- **Como fica no código:** `exemplos/personagem-direcoes.py` fotografa as direções no Blender e grava em
+  `D:/HELENA/Personagens/<personagem>-3d/<direção>/` (ou `EDI_PERSONAGENS`). A `Personagem` de `ilha_cena.py` usa essa
+  pasta sozinha: `anda()` escolhe a direção pelo rumo na tela (o achatamento do chão desfeito, para a diagonal do jogo
+  cair na diagonal), copia para a pasta de blocos só as figuras usadas e, parado, mantém a última; `anda(...,
+  direcao="costas")` e `vira(t, direcao)` forçam uma direção. Sem as figuras, anda de frente e avisa.

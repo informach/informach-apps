@@ -12,6 +12,8 @@ y 458 e o meio em x 302; de cima (600 x 600, a mesma medida por pixel nas duas),
 """
 
 import math
+import os
+import shutil
 
 from edisvg_cena import AMARELO, BRANCO, NOITE, SUAVE, TINTA, VAIVEM, nid, tf
 
@@ -71,17 +73,78 @@ def pop(t0, px, py, s):
     return [(t0, (px, py, 0.7 * s), SUAVE), (t0 + 0.28, (px, py, 1.05 * s), VAIVEM), (t0 + 0.42, (px, py, s), None)]
 
 
-class Personagem:
-    """O aventureiro: um grupo com o parado e os quatro quadros do passo. A posição é a dos pés."""
+# As figuras de cada personagem em todas as direções do jogo (REGRAS.md, seção 11), guardadas por personagem:
+# <PERSONAGENS>/<prefixo>-3d/<direção>/<prefixo>-<direção>-parado.png e -andando-1 a 4.png, feitas por
+# exemplos/personagem-direcoes.py. A "frente" é a mesma figura de <prefixo>-parado e <prefixo>-andando-N.
+PERSONAGENS = os.environ.get("EDI_PERSONAGENS", "D:/HELENA/Personagens")
+DIRECOES = ["direita", "costas-direita", "costas", "costas-esquerda", "esquerda", "frente-esquerda", "frente",
+            "frente-direita"]  # de 45 em 45 graus, a partir da direita, no sentido anti-horário da tela
+# O chão das cenas é visto de um pouco do alto: um passo para o fundo sobe menos na tela que um passo para o lado.
+# A conta do rumo desfaz esse achatamento, para a diagonal do jogo cair na diagonal.
+ACHATAMENTO = 1.6
 
-    def __init__(self, c, nome):
-        self.c = c
-        self.parado = figura(c, "aventureiro-parado")
-        self.passo = [figura(c, f"aventureiro-andando-{k}", op=0) for k in range(1, 5)]
-        self.g = c.grupo(nome, 0, 0, [self.parado, *self.passo])
+
+def direcao_do_rumo(de, para):
+    """A direção do jogo para andar de (px, py) até (px, py) na tela: o jogo gira o personagem para onde ele anda
+    (com duas setas, na diagonal)."""
+    dx, dy = para[0] - de[0], para[1] - de[1]
+    if abs(dx) < 1 and abs(dy) < 1:
+        return None
+    ang = math.degrees(math.atan2(-dy * ACHATAMENTO, dx)) % 360
+    return DIRECOES[round(ang / 45) % 8]
+
+
+class Personagem:
+    """O personagem 3D (o aventureiro): um grupo com as figuras paradas e os quatro quadros do passo, em todas as
+    direções do jogo. Andando, ele vira para o rumo da caminhada; parado, fica virado para onde estava indo. Só as
+    direções usadas na cena entram nela. A posição é a dos pés (os mesmos em todas as direções). Sem as figuras das
+    direções (nem na pasta de blocos, nem na do personagem), ele anda de frente, como antes, e avisa."""
+
+    def __init__(self, c, nome, direcao="frente", prefixo="aventureiro"):
+        self.c, self.prefixo = c, prefixo
+        self.biblioteca = os.path.join(PERSONAGENS, f"{prefixo}-3d")
+        self.com_direcoes = all(self._existe(d) for d in DIRECOES)
+        if not self.com_direcoes:
+            print(f"aviso: {prefixo} sem as oito direções em {self.biblioteca}; anda de frente "
+                  "(exemplos/personagem-direcoes.py)")
+        self.figs = {}  # (direção, quadro) -> nó; quadro 0 é o parado, 1 a 4 o passo
+        self.g = c.grupo(nome, 0, 0, [])
         self.chaves = {"x": [], "y": [], "sx": [], "sy": []}
-        self.vis = {n["id"]: [] for n in [self.parado, *self.passo]}
+        self.vis = {}
+        self.dir = self._dir(direcao)
+        self._fig(self.dir, 0, op=100)
         c.nos.append(self.g)
+
+    def _dir(self, d):
+        return d if self.com_direcoes else "frente"
+
+    def _arquivo(self, d, k):
+        if d == "frente":
+            return f"{self.prefixo}-parado" if k == 0 else f"{self.prefixo}-andando-{k}"
+        return f"{self.prefixo}-{d}-parado" if k == 0 else f"{self.prefixo}-{d}-andando-{k}"
+
+    def _existe(self, d):
+        if d == "frente":
+            return True
+        return all(os.path.exists(f"{self.c.blocos}/{self._arquivo(d, k)}.png")
+                   or os.path.exists(os.path.join(self.biblioteca, d, f"{self._arquivo(d, k)}.png"))
+                   for k in range(5))
+
+    def _fig(self, d, k, op=0):
+        """A figura da direção d (k = 0 parado, 1 a 4 o passo), criada na primeira vez que a cena a usa. As que
+        vêm da pasta do personagem são copiadas para a pasta de blocos da parte."""
+        if (d, k) not in self.figs:
+            arq = self._arquivo(d, k)
+            local = f"{self.c.blocos}/{arq}.png"
+            if not os.path.exists(local):
+                origem = os.path.join(self.biblioteca, d, f"{arq}.png")
+                if os.path.exists(origem):
+                    shutil.copyfile(origem, local)
+            no = figura(self.c, arq, op=op)
+            self.figs[(d, k)] = no
+            self.vis[no["id"]] = []
+            self.g["children"].append(no)
+        return self.figs[(d, k)]
 
     def em(self, t, px, py, s, easing=None):
         """Pés em (px, py) com escala s no instante t."""
@@ -89,25 +152,40 @@ class Personagem:
         for prop, v in (("x", px - x0 * s), ("y", py - y0 * s), ("sx", s), ("sy", s)):
             self.chaves[prop].append((t, v, easing))
 
-    def anda(self, t0, t1, de, para, passo=0.11):
-        """Anda de (px, py, s) em t0 até (px, py, s) em t1, trocando os quadros do passo."""
+    def vira(self, t, direcao):
+        """Vira parado para a direção pedida no instante t."""
+        d = self._dir(direcao)
+        if d == self.dir:
+            return
+        antes, depois = self._fig(self.dir, 0), self._fig(d, 0)
+        self.vis[antes["id"]] += [(t - 0.001, 100), (t, 0)]
+        self.vis[depois["id"]] += [(t - 0.001, 0), (t, 100)]
+        self.dir = d
+
+    def anda(self, t0, t1, de, para, passo=0.11, direcao=None):
+        """Anda de (px, py, s) em t0 até (px, py, s) em t1, virado para o rumo (ou para `direcao`), trocando os
+        quadros do passo; no fim fica parado, virado para onde andou."""
         self.em(t0, *de, None)
         self.em(t1, *para, None)
-        ids = [self.parado["id"]] + [p["id"] for p in self.passo]
-        self.vis[ids[0]] += [(t0 - 0.034, 100), (t0, 0), (t1, 0), (t1 + 0.034, 100)]
+        d = self._dir(direcao or direcao_do_rumo(de, para) or self.dir)
+        parado_antes, parado_depois = self._fig(self.dir, 0), self._fig(d, 0)
+        self.vis[parado_antes["id"]] += [(t0 - 0.034, 100), (t0, 0)]
+        self.vis[parado_depois["id"]] += [(t1, 0), (t1 + 0.034, 100)]
+        passos = [self._fig(d, k) for k in range(1, 5)]
         k, t = 0, t0
         while t < t1:
-            atual = ids[1 + k % 4]
+            atual = passos[k % 4]["id"]
             fim = min(t + passo, t1)
             self.vis[atual] += [(t - 0.001 if t > t0 else t, 0), (t + 0.001, 100), (fim - 0.001, 100), (fim, 0)]
             k, t = k + 1, fim
+        self.dir = d
 
     def fechar(self):
         for prop, ch in self.chaves.items():
             if ch:
                 self.c.trilha(self.g, prop, ch)
-        for no in [self.parado, *self.passo]:
-            ch = self.vis[no["id"]]
+        for no in self.figs.values():
+            ch = sorted(self.vis[no["id"]], key=lambda x: x[0])
             if ch:
                 self.c.trilha(no, "opacity", [(t, v, None) for t, v in ch])
 
