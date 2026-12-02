@@ -254,3 +254,19 @@ O público é criança. A edição existe para a criança entender, então tudo 
 - **Texto dentro de card (Helena, 28/11/2026):** todo texto dentro de pílula, cartão, faixa ou balão mora na área útil do card, que vai da borda mais a margem até a outra borda menos a margem, com margem de pelo menos 48 px ou 6% da largura, o que for maior. A largura de cada linha é medida com a fonte de verdade, embutida na cena (mais exata que caracteres x tamanho x 0,6). Não coube: a linha quebra em palavras inteiras, com o texto em várias linhas e o `textLayout` do EdiSVG (entrelinha 1,2), linhas de tamanho parecido e sem palavra sozinha na última (`kit_cena.quebrar` e `encaixar_texto`); só com mais de 3 linhas a fonte diminui, até 30 px. O marca-texto acompanha a linha da palavra (x = começo da linha mais o que vem antes nela; y = a base daquela linha), inteiro dentro da área, com o degrau e a inclinação; se não couber, ele e a palavra descem para a linha de baixo (`kit_cena.linhas_do_titulo`). Nunca cortar com máscara, encolher o card ou trocar as palavras para caber. O validador confere em todo quadro, também no salto da entrada, e `validar_svg.py <peças> --folgas` lista, para cada texto em card, a largura das linhas, a área útil e a folga à direita, que precisa ser pelo menos a margem.
 - **Cabeçalho da área antes do bloco de dentro (Helena, 28/11/2026):** quando a gravação procura uma área ou põe um bloco dentro de outro, primeiro o cabeçalho da área de fora ("Enquanto estiver rodando · repete sem parar") aparece no alto, para a criança ver onde está; depois a área desce um pouco e centraliza o lugar da mudança, sem tirar o cabeçalho da tela quando os dois cabem juntos. O palco de gravação faz isso sozinho no `[arrastar até "…"]` (e no lugar abaixo de um bloco e nos campos): `rolagemNaArea`, em `packages/palco-gravacao/src/lib/pagina.ts` do Sistema Zero. Na Parte 4 do Farol, o arrasto até "Desenhar o cenário" mostrava só o "fazer" e o bloco, sem o cabeçalho.
 - **Balão da capa só com o Zappy perto (Helena, 28/11/2026):** a capa do Cadê tem o Zappy desenhado, e o balão da abertura aponta para ele. Nas capas sem o Zappy (Farol e as outras), o balão apontava para o vazio. Agora o `capa_kit.py` põe o Zappy de verdade (`zappy_vivo`, falando, 300 px, canto em x 720, y 250, logo acima do cartão) ao lado do balão em toda capa que não está em `CAPAS_COM_ZAPPY`; `--zappy x,y,altura` muda o lugar. Vale da Aula 2 do Farol em diante (a Aula 1 está sendo acertada à mão).
+
+## 11. O personagem anda como no jogo (Helena, 02/12/2026)
+
+Em 2D e em 3D, as figuras do personagem para as cenas cobrem **todas as direções que o jogo aceita**, com os quadros
+da animação de cada uma:
+
+- **Jogo sem animação de caminhada** (o 2D do Faísca, o marinheiro): um quadro só, como no jogo.
+- **Jogo com animação**: os quadros do clipe de andar em cada direção do jogo (no 3D da Ilha, do Jardim e do Moedas,
+  as oito: frente, costas, os dois lados e as quatro diagonais), e o parado em cada uma.
+- A cena escolhe a direção pelo rumo da caminhada, como o jogo, que gira o personagem para onde ele anda (com duas
+  setas, na diagonal). Parado, ele fica virado para onde estava indo. Nunca andar de lado ou para trás olhando de
+  frente.
+- As figuras de um personagem ficam guardadas por personagem e servem para os próximos cursos: o mesmo personagem não
+  é fotografado de novo. Quando um nível novo der animação a um personagem que tinha um quadro só, fotografar as
+  direções e os quadros dele antes de fazer as cenas.
+- No 3D, mesma luz, câmera e escala por pixel em todas as direções (o Blender não roda durante gravação).
