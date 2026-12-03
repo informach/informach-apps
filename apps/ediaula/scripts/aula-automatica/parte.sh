@@ -101,7 +101,8 @@ print(len(r.get('renderizadas', [])), 'peças renderizadas agora |', len(r.get('
     # Com os renders prontos, essas janelas fecham; a do condutor (sem --pedido) fica.
     powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"name='electron.exe'\" | Where-Object { \$_.CommandLine -match 'apps.edisvg' -and \$_.CommandLine -match '--pedido' -and \$_.CommandLine -notmatch '--type=' } | ForEach-Object { taskkill /PID \$_.ProcessId /T /F | Out-Null; 1 } | Measure-Object | ForEach-Object { if (\$_.Count) { 'janelas de pedido do EdiSVG fechadas: ' + \$_.Count } }" 2>/dev/null || true ;;
   copia)
-    python -X utf8 "$AQUI/edicao/copiar_projeto.py" "$(v projeto)" ;;
+    # O nome no EdiAula é só "Aula01 - Parte 1": a miniatura já mostra o curso (03/12/2026).
+    python -X utf8 "$AQUI/edicao/copiar_projeto.py" "$(v projeto)" "$(printf 'Aula%02d - Parte %s' "$(v aulaN)" "$N")" ;;
   acabamento)
     E="$(python -X utf8 -c "
 import json, os, sys

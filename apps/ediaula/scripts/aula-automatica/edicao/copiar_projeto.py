@@ -2,7 +2,9 @@
 
 A edição automática vai sempre na cópia: refazê-la substitui só a cópia, e o projeto gravado (com os
 ajustes feitos à mão) fica intacto. Uma cópia anterior vai para "<nome> · edição automática (anterior)".
-Uso: copiar_projeto.py <projeto.ediaula>  ->  imprime o caminho da cópia
+O nome da cópia no EdiAula é <nome no EdiAula> ("Aula01 - Parte 1", do parte.sh copia: a miniatura já mostra o
+curso); sem ele, o do projeto gravado com " · edição automática".
+Uso: copiar_projeto.py <projeto.ediaula> [<nome no EdiAula>]  ->  imprime o caminho da cópia
 """
 
 import json
@@ -19,6 +21,6 @@ copia = f"{base} · edição automática.ediaula"
 if os.path.exists(copia):
     shutil.move(copia, f"{base} · edição automática (anterior).ediaula")
 d["id"] = "p" + "".join(random.choice(string.ascii_lowercase + string.digits) for _ in range(12))
-d["name"] = f"{d.get('name') or os.path.basename(base)} · edição automática"
+d["name"] = sys.argv[2] if len(sys.argv) > 2 else f"{d.get('name') or os.path.basename(base)} · edição automática"
 json.dump(d, open(copia, "w", encoding="utf8"), ensure_ascii=False)
 print(copia.replace("\\", "/"))
