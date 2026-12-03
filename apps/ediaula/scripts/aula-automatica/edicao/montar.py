@@ -182,12 +182,43 @@ for gi, g in enumerate(gestos):
         continue
     if g["tipo"] == "jogo":
         jogo = next((r["alvo"] for r in regs_g if r["tag"] == "IFRAME"), None)
-        if jogo and (not grupo or grupo["tipo"] != "jogo"):
-            # Depois do zoom do botão de antes (o Expandir logo antes de tocar no jogo): sem cortar a moldura dele.
-            grupo = {"tipo": "jogo", "ini": max(t0, 3.0, LIVRE[0]), "fim": t1 + 1.5, "caixa": jogo}
-            # O jogo é alto: amplia a área de jogar (sem as setas de baixo), a 1,4x.
-            jx0, jy0, jx1, jy1 = jogo
-            zoom(grupo["ini"], 13.0 if ta < 13 else t1 + 2, [jx0, jy0, jx1, jy0 + (jx1 - jx0) * 0.75], f"zoom no jogo ({v})", maxs=1.4)
+        if jogo:
+            # Gestos no jogo a menos de 4 s um do outro dividem um zoom, que cresce até o último; um gesto mais longe
+            # abre outro. O zoom nunca passa do começo da animação seguinte (a camada de zoom ampliaria a cena). Antes,
+            # só o primeiro gesto da parte abria zoom, até 13 s: os toques do fim da Cadê A2P3 ("Achados vira 1")
+            # ficavam com o jogo pequeno (28/11/2026).
+            prox = min([a0 for a0, _ in ANIM if a0 > ta] or [1e9])
+            # Nem passa da marcação do botão seguinte (ela entra 1,2 s antes do clique): com o zoom do jogo aberto, a
+            # moldura do Reduzir, lá no alto, caía fora do quadro ampliado (Farol A3P5, 28/11/2026).
+            prox_botao = min([gg["cliques"][0]["t"] - 1.2 for gg in gestos[gi + 1:]
+                              if gg["tipo"] == "botao" and gg.get("cliques")] or [1e9])
+            fim_j = min(t1 + 2.0, prox - 0.05, prox_botao)
+            if grupo and grupo["tipo"] == "jogo" and grupo.get("cmd") and t0 <= grupo["fim"] + 4 and grupo["fim"] < prox:
+                grupo["fim"] = max(grupo["fim"], fim_j)
+                grupo["cmd"]["input"]["duration"] = round(grupo["fim"] - grupo["cmd"]["input"]["at"], 2)
+            else:
+                # Depois do zoom do botão de antes (o Expandir logo antes de tocar no jogo): sem cortar a moldura dele.
+                grupo = {"tipo": "jogo", "ini": max(t0, 3.0, LIVRE[0]), "fim": fim_j, "caixa": jogo}
+                # O jogo é alto: amplia a área de jogar (sem as setas de baixo), a 1,4x.
+                jx0, jy0, jx1, jy1 = jogo
+                if fim_j - grupo["ini"] > 1.0 and zoom(grupo["ini"], fim_j, [jx0, jy0, jx1, jy0 + (jx1 - jx0) * 0.75],
+                                                         f"zoom no jogo ({v})", maxs=1.4):
+                    grupo["cmd"] = cmds[-1]
+        ponto_previa = re.match(r"^apontar prévia (\d+) (\d+)$", v)
+        if jogo and ponto_previa and int(ponto_previa.group(2)) >= 100 and g.get("x") is not None and ta >= 3.2:
+            # Um esconderijo ou bicho que a fala nomeia ("Olha só: o esconderijo novo"): a moldura do tamanho de um
+            # esconderijo do jogo (161 x 144 no palco de 640), em volta do ponto, na escala da prévia (Cadê A2P4).
+            sc = (jogo[2] - jogo[0]) / 640
+            caixa_e = [g["x"] - 80.5 * sc, g["y"] - 72 * sc, g["x"] + 80.5 * sc, g["y"] + 72 * sc]
+            na_palavra = max(t0 + 0.35, 3.05, ta - 0.6, (grupo["ini"] + EASE + 0.05) if grupo else 0)
+            destaque(min(ta, na_palavra), 2.2, caixa_e, f"moldura no que a fala nomeia ({v})", pad=8)
+        if g.get("caixa_texto") and ta >= 3.2:
+            # Um texto do jogo que a fala nomeia ("Achados continua em zero", "a mensagem"): a moldura nele, na palavra,
+            # dentro do zoom do jogo (Cadê A2P3, 28/11/2026).
+            # No máximo 0,6 s antes de a mão chegar: num gesto longo ("Olha só: ... Achados vira 1") o começo dele
+            # ficava longe da palavra e a moldura acabava antes dela.
+            na_palavra = max(t0 + 0.35, 3.05, ta - 0.6, (grupo["ini"] + EASE + 0.05) if grupo else 0)
+            destaque(min(ta, na_palavra), 2.2, g["caixa_texto"], f"moldura no que a fala nomeia ({v})", pad=12)
         continue
     if g["tipo"] == "botao" or g["balao"]:
         # Cada clique do botão (o envio tem dois: Enviar meu projeto e a confirmação em Enviar), com o contorno
@@ -209,6 +240,19 @@ for gi, g in enumerate(gestos):
                 alvo = [ck["x"] - 80, ck["y"] - 22, ck["x"] + 80, ck["y"] + 22]
             if alvo:
                 validos.append(dict(ck, alvo=alvo))
+        # Na ordem do tempo, e o mesmo botão clicado duas vezes em menos de 0,5 s conta uma só (fica o clique com o
+        # balão): o registro do Enviar da confirmação veio duplicado e fora de ordem, e a segunda moldura ficou no
+        # lugar da janela já fechada, tirando o balão "Clique em Enviar" (Farol A2P4, 28/11/2026).
+        validos.sort(key=lambda c_: c_["t"])
+        unicos = []
+        for ck in validos:
+            u = unicos[-1] if unicos else None
+            if u and abs(ck["t"] - u["t"]) < 0.5 and abs(centro(ck["alvo"])[0] - centro(u["alvo"])[0]) < 0.03 \
+                    and abs(centro(ck["alvo"])[1] - centro(u["alvo"])[1]) < 0.03:
+                unicos[-1] = ck if ck.get("balao") and not u.get("balao") else u
+                continue
+            unicos.append(ck)
+        validos = unicos
         # Cliques a menos de 2,5 s um do outro (Enviar meu projeto e a confirmação em Enviar) dividem um zoom só, que
         # pega os dois botões; dois zooms seguidos cortavam um ao outro e o balão do primeiro ia para antes.
         grupos_c = []
@@ -319,7 +363,7 @@ for gi, g in enumerate(gestos):
                 for gx, alvo in alvos:
                     # Na fala que nomeia (o gesto começa na palavra), assim que o zoom abre; o fim da mão gravada
                     # chegava 0,5 s depois da palavra ("repare no número Achados", Cadê A1P1, 28/11/2026).
-                    na_palavra = min(gx["acao"], max(gx["ini"] + 0.35, t0 - 0.3 + EASE + 0.05))
+                    na_palavra = min(gx["acao"], max(gx["ini"] + 0.35, gx["acao"] - 0.6, t0 - 0.3 + EASE + 0.05))
                     destaque(na_palavra, 2.2 + gx["acao"] - na_palavra, alvo,
                              f"moldura no que a fala nomeia ({gx['verbo']})", pad=12)
             else:
@@ -330,7 +374,7 @@ for gi, g in enumerate(gestos):
                     prox = alvos[k + 1][0] if k + 1 < len(alvos) else None
                     fim = prox["acao"] - 0.45 if prox else max(gx["fim"] + 1.2, gx["acao"] + 2.2, ini + ZOOM_CURTO + 0.2)
                     zoom(ini, fim, alvo, f"zoom no que a fala nomeia ({gx['verbo']})")
-                    na_palavra = min(gx["acao"], max(gx["ini"] + 0.35, ini + EASE + 0.05))
+                    na_palavra = min(gx["acao"], max(gx["ini"] + 0.35, gx["acao"] - 0.6, ini + EASE + 0.05))
                     destaque(na_palavra, max(1.2, min(2.2 + gx["acao"] - na_palavra, fim - na_palavra - 0.2)), alvo,
                              f"moldura no que a fala nomeia ({gx['verbo']})", pad=12)
                     ini = fim
@@ -392,6 +436,24 @@ for gi, g in enumerate(gestos):
             caixa = r["depois"]
         elif r["bloco"] and not caixa:
             caixa = r["bloco"]
+    # Apontar um bloco de uma linha e a sonda devolver um contorno alto (a área de fora, quando o ponto cai no braço
+    # dela): vale o último contorno baixo registrado para o mesmo bloco (Farol A2P3, 28/11/2026: o destaque de
+    # "Criar variável temChave" virou uma faixa na beirada de Ao iniciar).
+    if v.startswith("apontar bloco") and caixa and caixa[3] - caixa[1] > 220:
+        nome_b = re.search(r'"([^"]+)"', v)
+        aqui = next((j for j, r in enumerate(regs) if regs_g and r is regs_g[0]), 0)
+        # Só gestos em que esse bloco é o contorno registrado: apontar o bloco, ou abrir e escolher um campo dele (o
+        # contorno é o do bloco do campo). Num "soltar X em cima do 0 em <bloco>", o contorno é o de X.
+        antes = [r for r in regs[:aqui] if nome_b and r.get("bloco") and r["bloco"][3] - r["bloco"][1] <= 220
+                 and (r["verbo"] == v or (r["verbo"].startswith(("escolher", "abrir campo"))
+                                          and r["verbo"].endswith(f'em "{nome_b.group(1)}"')))]
+        if antes:
+            # A união dos contornos na mesma linha (o bloco e o valor que entrou nele depois, o verdadeiro no lugar do
+            # 0, cujo campo foi aberto): o destaque vai do começo do bloco ao fim do valor.
+            ult = antes[-1]["bloco"]
+            linha = [r["bloco"] for r in antes if r["bloco"][1] < ult[3] and r["bloco"][3] > ult[1]]
+            caixa = [min(b[0] for b in linha), min(b[1] for b in linha), max(b[2] for b in linha),
+                     max(b[3] for b in linha)]
     campo = next((r["alvo"] for r in regs_g if r["fazer"] == "clicar" and r["tag"] == "g"), None)
     if v.startswith("arrastar até"):
         # A área que chegou: o maior bloco entre os próximos registros (a área contém os de dentro).
@@ -475,6 +537,13 @@ for gi, g in enumerate(gestos):
             ("encaixar", "soltar", "apontar bloco", "mostrar blocos", "arrastar até"))
         if bloco:
             apresentados.add(bloco)
+        # O gesto seguinte arrasta a área (o palco leva o cabeçalho ao alto e centraliza): o bloco que acabou de cair
+        # sai do lugar. O contorno fica só até lá e, sem 1 s de tela parada, não entra (Farol A2P2, 28/11/2026: o
+        # contorno da área recém-solta ficou no vazio enquanto ela subia).
+        seguinte = gestos[gi + 1] if gi + 1 < len(gestos) else None
+        if arrasto and seguinte and seguinte["verbo"].startswith(("arrastar até", "mostrar blocos")):
+            if seguinte["acao"] - (t1 + 0.1) < 1.0:
+                continue
         destaque(t1 + 0.1 if arrasto else ta - 0.3, 2.4 if arrasto else max(2.2, t1 - ta + 1.2), caixa,
                  f"destaque no bloco ({v[:40]})", escurecer=primeira, alvo=bloco)
 

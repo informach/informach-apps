@@ -83,7 +83,7 @@ def rotulo_de(item, lay):
     pai = lay.pais.get(item["no"]["id"])
     if item["no"].get("name") != "texto":
         return None
-    if pai and any(f.get("name") == "fundo" and f.get("tag") == "rect" for f in pai.get("children", [])):
+    if pai and any(f.get("name") == "fundo" and f.get("tag") in ("rect", "polygon") for f in pai.get("children", [])):
         return pai
     return None
 
@@ -204,8 +204,18 @@ def fundo_do_texto(item, itens):
     return cor
 
 
+def margem_card(w):
+    """A margem mínima do texto num card (a regra dos textos em card, Helena, 28/11/2026): 48 px ou 6% da largura."""
+    return max(48.0, 0.06 * w)
+
+
+# As folgas do texto em card de cada peça, para o relatório (--folgas): {nome: (linhas, área útil, folga mínima)}.
+FOLGAS = {}
+
+
 def desenho(f, d):
     lay = Layout(d)
+    folgas = FOLGAS.setdefault(os.path.basename(f), {})
     DOC_ATUAL["assets"] = lay.assets
     probs = {}
 
@@ -315,21 +325,35 @@ def desenho(f, d):
                                                    f"(vai até x {x1:.0f}; a área livre acaba em {FAIXA_APRESENTADORA})")
             if x0 < -2 or y0 < -2 or y1 > 1082:
                 prob(("fora", i["no"]["id"]), t, f"{nome_de(i['no'], lay)} sai da tela")
-        # Texto dentro da pílula, com respiro.
+        # Texto dentro do card (pílula, balão, cartão, etiqueta), na área útil: a margem de 48 px ou 6% da largura
+        # dos dois lados, em todo quadro em que aparece, também no salto da entrada (pop com escala acima de 1).
         caixas_rot = {}
-        for i in txts:
+        for i in todos_txts:
             g = rotulo_de(i, lay)
             if not g:
                 continue
             fundo = next(x for x in itens if x["no"] is next(c for c in g["children"] if c.get("name") == "fundo"))
-            caixas_rot[g["id"]] = (fundo["caixa"], i)
+            if i in txts:
+                caixas_rot[g["id"]] = (fundo["caixa"], i)
             fx0, fy0, fx1, fy1 = fundo["caixa"]
             x0, y0, x1, y1 = i["caixa"]
-            if i["escala"] > 0.97 and (x0 < fx0 + 16 or x1 > fx1 - 16):
-                prob(("estoura", g["id"]), t, f'"{i["no"]["text"]}" encosta ou passa da borda da pílula '
-                                               f'({nome_de(i["no"], lay)})')
+            esc = i["escala"] or 1
+            m = margem_card((fx1 - fx0) / esc) * esc
+            dir_, esq = fx1 - m - x1, x0 - (fx0 + m)
+            nome = nome_de(i["no"], lay)
+            linhas = i["no"]["text"].split("\n")
+            antes = folgas.get(nome)
+            folga_local = min(dir_, esq) / esc
+            if antes is None or folga_local < antes[2]:
+                folgas[nome] = (linhas, (fx1 - fx0) / esc - 2 * m / esc, folga_local, (x1 - x0) / esc, m / esc,
+                                (fx1 - x1) / esc)
+            if dir_ < -1 or esq < -1:
+                prob(("estoura", g["id"]), t, f'"{" / ".join(linhas)}" passa da área útil do card ({nome}): folga '
+                                               f"{min(dir_, esq) / esc:.0f} px além da margem de {m / esc:.0f}; "
+                                               "quebre a linha (kit_cena.encaixar_texto)")
         # Sobreposição e alinhamento entre pílulas.
-        rots = [(gid, cx, i) for gid, (cx, i) in caixas_rot.items() if i["escala"] > 0.97]
+        # Só as pílulas assentadas: no salto da entrada (pop) a escala passa de 1 e a largura engana.
+        rots = [(gid, cx, i) for gid, (cx, i) in caixas_rot.items() if abs(i["escala"] - 1) < 0.005]
         for k, (ga, a, ia) in enumerate(rots):
             for gb, b, ib in rots[k + 1:]:
                 if a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]:
@@ -377,9 +401,21 @@ def desenho(f, d):
     return list(probs.values())
 
 
+def relatorio_folgas(lay_por_peca):
+    """A regra dos textos em card, item 6: a largura de cada linha, a área útil e a folga à direita."""
+    for peca, folgas in lay_por_peca.items():
+        if not folgas:
+            continue
+        print(peca)
+        for nome, (linhas, util, folga, larg, m, direita) in sorted(folgas.items()):
+            print(f"    {nome}: {len(linhas)} linha(s) de até {larg:.0f} px, área útil {util:.0f} px, "
+                  f"folga à direita {direita:.0f} px (margem {m:.0f})" + ("" if folga >= -1 else "  <- CORRIGIR"))
+
+
 def main():
     args = sys.argv[1:]
     so_tecnico = "--so-tecnico" in args
+    com_folgas = "--folgas" in args
     args = [a for a in args if not a.startswith("--")]
     arquivos = []
     for alvo in args:
@@ -398,6 +434,8 @@ def main():
             print(f"\n{os.path.basename(f)}: {len(probs)} problema(s) de desenho")
             for p in probs:
                 print("  " + p)
+    if com_folgas:
+        relatorio_folgas(FOLGAS)
     if ruins:
         sys.exit(f"\n{ruins} de {len(arquivos)} peças com problema de desenho (REGRAS.md, seções 9 e 10)")
     print(f"ok ({len(arquivos)} peças)")

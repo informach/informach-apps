@@ -23,19 +23,23 @@ Estilos: "termo" (branco, texto escuro), "acao" (amarelo, texto escuro), "reacao
 """
 import base64
 import io
+import itertools
 import math
+import re
 from dataclasses import dataclass
 
 from PIL import ImageFont
 
-from edisvg_cena import AMARELO, BRANCO, NOITE, SUAVE, TINTA, VAIVEM, VERDE, nid, tf
+from edisvg_cena import AMARELO, BRANCO, ENTRELINHA, NOITE, SUAVE, TINTA, VAIVEM, VERDE, nid, tf
 
 VERMELHO = "#E5484D"
 ESTILOS = {"termo": (BRANCO, TINTA), "acao": (AMARELO, TINTA), "reacao": (VERDE, BRANCO),
            "escuro": (NOITE, BRANCO), "aviso": (VERMELHO, BRANCO), "codigo": (NOITE, AMARELO)}
 TAM = {"g": 48, "m": 40, "p": 34}
+FUNDOS_VERDES = {"fundo-farol"}
+# O Jardim Secreto tem o fundo coral (29/11/2026): ali é a pílula vermelha do aviso que some e ganha a borda branca.
+FUNDOS_VERMELHOS = {"fundo-jardim"}
 ALTURA = {"g": 108, "m": 92, "p": 78}
-PAD = {"g": 44, "m": 38, "p": 30}
 LARG_MIN = {"g": 220, "m": 180, "p": 140}
 # A área livre da cena, à esquerda da apresentadora (x >= 1320 é dela), abaixo do título.
 AREA = (96, 300, 1272, 1020)
@@ -87,6 +91,63 @@ def linha_de_base(c, tam, familia="Baloo 2", peso=800):
     return -bb[1] / 2
 
 
+# Regra dos textos em card (Helena, 28/11/2026): o texto mora na área útil do card, que vai da borda + margem até a
+# outra borda - margem, com margem de pelo menos 48 px ou 6% da largura, o que for maior. A largura vem da fonte de
+# verdade, embutida na cena (mais exata que caracteres x tamanho x 0,6). Não coube: quebra em palavras inteiras, em
+# linhas de tamanho parecido e sem palavra sozinha na última; só com mais de 3 linhas a fonte diminui. Nunca corta
+# com máscara, nunca encolhe o card, nunca troca as palavras.
+MAX_LINHAS = 3
+LARG_MAX_PILULA = 760
+
+
+def margem_card(w):
+    """A margem mínima do texto num card de largura w."""
+    return max(48.0, 0.06 * w)
+
+
+def largura_card(larg_texto):
+    """A largura do card para um texto de larg_texto px caber com a margem dos dois lados."""
+    # 2 px a mais: com a largura exata, o arredondamento dava o texto como "não cabe" e quebrava a linha à toa
+    # (capa da Farol A1P4, 28/11/2026: "Faça" sozinho numa linha).
+    return (larg_texto + 96 if larg_texto + 96 <= 800 else larg_texto / 0.88) + 2
+
+
+def quebrar(c, texto, tam, maxw, familia="Baloo 2", peso=800):
+    """As linhas do texto, em palavras inteiras, que cabem em maxw: o menor número de linhas, as linhas de tamanho
+    parecido e sem palavra sozinha na última. None se uma palavra sozinha já não cabe."""
+    f = _fonte(c, familia, peso, round(tam))
+    if f.getlength(texto) <= maxw:
+        return [texto]
+    pal = texto.split()
+    for n in range(2, len(pal) + 1):
+        melhor = None
+        for cortes in itertools.combinations(range(1, len(pal)), n - 1):
+            idx = (0, *cortes, len(pal))
+            linhas = [" ".join(pal[a:b]) for a, b in zip(idx, idx[1:])]
+            larg = [f.getlength(lin) for lin in linhas]
+            if max(larg) > maxw:
+                continue
+            viuva = len(pal) > n and len(linhas[-1].split()) == 1
+            nota = (viuva, max(larg) - min(larg))
+            if melhor is None or nota < melhor[0]:
+                melhor = (nota, linhas)
+        if melhor:
+            return melhor[1]
+    return None
+
+
+def encaixar_texto(c, texto, tam, maxw, familia="Baloo 2", peso=800):
+    """(linhas, tamanho): quebra no tamanho pedido; só se passar de 3 linhas, diminui de 2 em 2 até 30 px."""
+    t = tam
+    while True:
+        linhas = quebrar(c, texto, t, maxw, familia, peso)
+        if linhas and len(linhas) <= MAX_LINHAS:
+            return linhas, t
+        if t - 2 < 30:
+            raise ValueError(f'"{texto}" não cabe em {maxw:.0f} px nem com 3 linhas em 30 px: aumente o card')
+        t -= 2
+
+
 def _maiuscula(texto, estilo):
     letra = next((ch for ch in texto if ch.isalpha()), "")
     if letra and letra.islower() and estilo != "codigo":
@@ -108,10 +169,22 @@ def rotulo(c, nome, texto, cx, cy, t0, t1=None, estilo="termo", tam="m", largura
     _maiuscula(texto, estilo)
     fill, cor = ESTILOS[estilo]
     fs, h = TAM[tam], ALTURA[tam]
-    w = largura or max(LARG_MIN[tam], medir(c, texto, fs) + 2 * PAD[tam])
-    filhos = [c.rect("sombra", -w / 2, -h / 2 + 8, w, h, NOITE, rx=h / 2, op=18),
-              c.rect("fundo", -w / 2, -h / 2, w, h, fill, rx=h / 2),
-              c.texto("texto", texto, 0, linha_de_base(c, fs), fs, cor, ancora="middle")]
+    # A largura: a pedida (para um grupo igual) ou a do texto com a margem dos dois lados, até LARG_MAX_PILULA.
+    w = largura or min(LARG_MAX_PILULA, max(LARG_MIN[tam], largura_card(medir(c, texto, fs))))
+    linhas, fs = encaixar_texto(c, texto, fs, w - 2 * margem_card(w))
+    # Mais de uma linha: a pílula cresce para baixo e vira um cartão de cantos redondos.
+    lh = fs * ENTRELINHA
+    h += (len(linhas) - 1) * lh
+    rx = min(h / 2, ALTURA[tam] / 2)
+    # No fundo verde (A Chave do Farol), a pílula verde da reação some: ganha borda branca. No coral (O Jardim
+    # Secreto), a vermelha do aviso.
+    fundo = getattr(c, "fundo", "")
+    some = (estilo == "reacao" and fundo in FUNDOS_VERDES) or (estilo == "aviso" and fundo in FUNDOS_VERMELHOS)
+    borda = {"stroke": BRANCO, "sw": 5} if some else {}
+    filhos = [c.rect("sombra", -w / 2, -h / 2 + 8, w, h, NOITE, rx=rx, op=18),
+              c.rect("fundo", -w / 2, -h / 2, w, h, fill, rx=rx, **borda),
+              c.texto("texto", "\n".join(linhas), 0, linha_de_base(c, fs) - (len(linhas) - 1) * lh / 2, fs, cor,
+                      ancora="middle")]
     g = c.grupo(f"{'Código' if estilo == 'codigo' else 'Rótulo'} · {nome}", cx, cy, filhos)
     c.nos.append(g)
     _mostra(c, g, t0, t1, entra)
@@ -123,7 +196,8 @@ def _itens(itens, estilo):
 
 
 def largura_comum(c, itens, tam="m", estilo="termo"):
-    return max(max(LARG_MIN[tam], medir(c, t, TAM[tam]) + 2 * PAD[tam]) for t, _ in _itens(itens, estilo))
+    return max(min(LARG_MAX_PILULA, max(LARG_MIN[tam], largura_card(medir(c, t, TAM[tam]))))
+               for t, _ in _itens(itens, estilo))
 
 
 def linha(c, nome, itens, cx, cy, t0, t1=None, estilo="termo", tam="m", gap=48, passo=0.4):
@@ -343,6 +417,54 @@ def marca_texto(c, texto, x, y, tam, nome="Título · marca", cor=TINTA, inclina
     return g, W
 
 
+def _largura_marca(c, texto, tam):
+    """A largura que o marca-texto ocupa na linha, com o degrau e a inclinação."""
+    w = medir(c, texto, tam) + 2 * tam * 0.16
+    topo, base = caixa_marca(c, tam)
+    return w * math.cos(math.radians(INCLINA_MARCA)) + (base - topo + 6) * abs(math.sin(math.radians(INCLINA_MARCA)))
+
+
+def linhas_do_titulo(c, partes, tam, maxw):
+    """O título em linhas que cabem em maxw: palavras soltas e cada marca-texto inteiro (a marca e a palavra
+    sempre juntas na mesma linha), no menor número de linhas, de tamanho parecido. Devolve [[(texto, marca)]]."""
+    pecas = []
+    for texto, marca in partes:
+        pecas += [(texto, True)] if marca else [(p, False) for p in re.findall(r"\s*\S+\s*|\s+", texto)]
+
+    def larg(linha_):
+        total = 0.0
+        for k, (texto, marca) in enumerate(linha_):
+            total += (_largura_marca(c, texto, tam) + (tam * 0.06 if k < len(linha_) - 1 else 0)) if marca \
+                else medir(c, texto.rstrip() if k == len(linha_) - 1 else texto, tam)
+        return total
+
+    def limpa(linha_):
+        # Sem espaço no começo e no fim da linha.
+        linha_ = list(linha_)
+        if linha_ and not linha_[0][1]:
+            linha_[0] = (linha_[0][0].lstrip(), False)
+        if linha_ and not linha_[-1][1]:
+            linha_[-1] = (linha_[-1][0].rstrip(), False)
+        return [p for p in linha_ if p[0]]
+
+    if larg(limpa(pecas)) <= maxw:
+        return [pecas]
+    for n in range(2, MAX_LINHAS + 1):
+        melhor = None
+        for cortes in itertools.combinations(range(1, len(pecas)), n - 1):
+            idx = (0, *cortes, len(pecas))
+            linhas = [limpa(pecas[a:b]) for a, b in zip(idx, idx[1:])]
+            ws = [larg(lin) for lin in linhas]
+            if max(ws) > maxw:
+                continue
+            nota = (len(linhas[-1]) == 1 and len(pecas) > n, max(ws) - min(ws))
+            if melhor is None or nota < melhor[0]:
+                melhor = (nota, linhas)
+        if melhor:
+            return melhor[1]
+    raise ValueError(f"título {partes} não cabe em {maxw:.0f} px nem em 3 linhas")
+
+
 def titulo(c, partes, t0, t1, sub=None, t_sub=None, tam=92, x=96, y=148):
     """O título solto (sem a pílula): branco com degrau de sombra, e as palavras-chave em tinta escura num
     marca-texto amarelo levemente inclinado (a caixa e a palavra juntas). partes: [("A ", False), ("ação", True),
@@ -350,22 +472,27 @@ def titulo(c, partes, t0, t1, sub=None, t_sub=None, tam=92, x=96, y=148):
     if c.pilula in c.nos:
         c.nos.remove(c.pilula)
         c.trilhas = [t for t in c.trilhas if t["targetId"] != c.pilula["id"]]
-    filhos, cx = [], 0.0
-    for texto, marca in partes:
-        if marca:
-            g, W = marca_texto(c, texto, cx, 0, tam)
-            filhos.append(g)
-            cx += W + tam * 0.06
-        else:
-            w = medir(c, texto, tam)
-            filhos += [c.texto("sombra", texto, cx, 6, tam, "#0A1432", op=30), c.texto("texto", texto, cx, 0, tam, BRANCO)]
-            cx += w
+    filhos = []
+    linhas = linhas_do_titulo(c, partes, tam, AREA[2] - x)
+    lh = tam * ENTRELINHA_MARCA
+    for k, linha_ in enumerate(linhas):
+        # O marca-texto acompanha a linha da palavra: x = começo da linha + o que vem antes nela; y = a base da linha.
+        cx, by = 0.0, k * lh
+        for texto, marca in linha_:
+            if marca:
+                g, W = marca_texto(c, texto, cx, by, tam)
+                filhos.append(g)
+                cx += W + tam * 0.06
+            else:
+                filhos += [c.texto("sombra", texto, cx, by + 6, tam, "#0A1432", op=30),
+                           c.texto("texto", texto, cx, by, tam, BRANCO)]
+                cx += medir(c, texto, tam)
     g = c.grupo("Título", x, y, filhos)
     c.nos.append(g)
     c.mostra(g, t0, t1, sobe=12)
     if sub:
         # O subtítulo começa abaixo da caixa do marca-texto (com a inclinação) mais 24 px de respiro.
-        desce = caixa_marca(c, tam)[1] + 24 + 42 * 0.75
+        desce = caixa_marca(c, tam)[1] + 24 + 42 * 0.75 + (len(linhas) - 1) * lh
         s = c.texto("Subtítulo", sub, x + 4, y + max(82, desce), 42, BRANCO, familia="Nunito", peso=700, op=0)
         c.nos.append(s)
         c.mostra(s, t_sub or t0, t1, sobe=10)
@@ -401,27 +528,19 @@ def balao_fala(c, nome, texto, ponta, t0, t1=None, tam=40, maxw=380, fill=BRANCO
     """O balão de fala do EdiAula, corpo e ponta numa peça só (nunca um triângulo à parte), posto para a ponta cair
     em `ponta` (a cabeça do personagem). Entra inteiro com um pulinho a partir da ponta."""
     _maiuscula(texto, "termo")
+    # maxw é a largura máxima da linha; o corpo do balão é a linha mais larga com a margem do card dos dois lados.
+    linhas, tam = encaixar_texto(c, texto, tam, maxw, "Nunito", 800)
     f = _fonte(c, "Nunito", 800, tam)
-    linhas, atual = [], ""
-    for pal in texto.split():
-        tt = (atual + " " + pal).strip()
-        if f.getlength(tt) <= maxw or not atual:
-            atual = tt
-        else:
-            linhas.append(atual)
-            atual = pal
-    linhas.append(atual)
     larg = max(f.getlength(lin) for lin in linhas)
-    lh = round(tam * 1.2)
-    w, h = round(larg + 60), round(len(linhas) * lh + 40)
+    lh = tam * ENTRELINHA
+    w, h = round(largura_card(larg)), round(len(linhas) * lh + 40)
     pts, (tx, ty) = _contorno_balao(w, h, along=along)
     sombra = c.poly("sombra", [(x - tx, y - ty + 5) for x, y in pts], "#0A1432")
     sombra["transform"]["opacity"] = 22
     filhos = [sombra, c.poly("fundo", [(x - tx, y - ty) for x, y in pts], fill)]
     base = linha_de_base(c, tam, "Nunito", 800)
-    for k, lin in enumerate(linhas):
-        filhos.append(c.texto("texto", lin, w / 2 - tx, 20 + lh * (k + 0.5) + base - ty, tam, cor,
-                              familia="Nunito", ancora="middle"))
+    filhos.append(c.texto("texto", "\n".join(linhas), w / 2 - tx, 20 + lh * 0.5 + base - ty, tam, cor,
+                          familia="Nunito", ancora="middle"))
     g = c.grupo(f"Balão · {nome}", ponta[0], ponta[1], filhos)
     c.nos.append(g)
     c.mostra(g, t0, t1, pop=True)
@@ -459,10 +578,17 @@ def zappy(c, pose, x, y, altura, t0, t1=None, voa=True):
 def cartao_texto(c, nome, x, y, w, h, linha1, linha2=None, etiqueta=None, t0=0, t1=None):
     """Texto num cartão branco bem redondo com degrau, e uma etiqueta amarela inclinada em cima (opcional)."""
     _maiuscula(linha1, "termo")
+    m = margem_card(w)
+    l1, f1 = encaixar_texto(c, linha1, 58, w - 2 * m)
     filhos = [c.rect("degrau", 0, 8, w, h, "#B9C6D9", rx=40), c.rect("fundo", 0, 0, w, h, BRANCO, rx=40),
-              c.texto("texto", linha1, 48, 108, 58, "#1B5CF3")]
+              c.texto("texto", "\n".join(l1), m, 108, f1, "#1B5CF3")]
+    baixo = 108 + (len(l1) - 1) * f1 * ENTRELINHA
     if linha2:
-        filhos.append(c.texto("texto2", linha2, 48, 170, 34, TINTA, familia="Nunito"))
+        l2, f2 = encaixar_texto(c, linha2, 34, w - 2 * m, "Nunito", 800)
+        filhos.append(c.texto("texto2", "\n".join(l2), m, baixo + 62, f2, TINTA, familia="Nunito"))
+        baixo += 62 + (len(l2) - 1) * f2 * ENTRELINHA
+    if baixo + 24 > h:
+        raise ValueError(f'cartão "{nome}": o texto vai até y {baixo + 24:.0f} e o cartão tem {h} px de altura')
     g = c.grupo(f"Cartão · {nome}", x, y, filhos)
     c.nos.append(g)
     c.mostra(g, t0, t1, sobe=20)

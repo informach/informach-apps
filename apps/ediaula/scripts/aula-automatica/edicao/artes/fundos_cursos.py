@@ -17,7 +17,14 @@ import os
 W, H = 1920, 1080
 # Fundo dado pela Helena: curso -> (arquivo em fontes-de-fundo, brilho). Cadê: "Paisagem azul minimalista com colinas
 # suaves" (27/11/2026), brilho 0,93 (a nuvem pequena passava a 4,05 de contraste com o branco; com 0,93, 4,63).
-FUNDOS_DADOS = {"cade": ("cade.png", 0.93)}
+# A Chave do Farol: "Paisagem verde com farol e veleiro" (28/11/2026), brilho 0,65 (o rio claro, (48, 202, 147), dava
+# 2,1 de contraste com o branco; com 0,65, 4,7). A pílula verde da reação ganha borda branca (kit_cena.FUNDOS_VERDES).
+# A Ilha do Farol: a ilha em silhueta roxa (29/11/2026), brilho 0,8 (a areia clara dava 3,1 de contraste com o branco;
+# com 0,8, 4,6). O Jardim Secreto: o jardim em silhueta coral (29/11/2026), brilho 0,62 (o caminho claro dava 2,0 de
+# contraste com o branco; com 0,62, 4,6). Moedas no caminho: a ilha em silhueta dourada (29/11/2026), brilho 0,6 (a
+# areia clara dava 1,9 de contraste com o branco; com 0,6, 4,8).
+FUNDOS_DADOS = {"cade": ("cade.png", 0.93), "farol": ("farol.png", 0.65), "ilha": ("ilha.png", 0.8),
+                "jardim": ("jardim.png", 0.62), "moedas": ("moedas.png", 0.6)}
 CURSOS = {
     # Céu e jardim da capa: o azul, com folhinhas e flores.
     "cade": dict(topo="#3D6BE1", base="#3160D8", onda1="#5D88EE", onda2="#7FA1F3", escura1="#2A55C8",
@@ -25,6 +32,9 @@ CURSOS = {
     # O mar em volta da ilha: azul de mar fundo, com ondinhas e gaivotas.
     "farol": dict(topo="#1E6C9C", base="#17577F", onda1="#2F84B4", onda2="#4A9BC7", escura1="#124B6E",
                   escura2="#0E3F5E", motivo="mar"),
+    # A Ilha do Farol: o fundo é o dela (FUNDOS_DADOS); as cores ficam só para a estrutura comum.
+    "ilha": dict(topo="#7A5CC8", base="#6B4FB8", onda1="#8C70D2", onda2="#9F86DB", escura1="#5A41A0",
+                 escura2="#4C368A", motivo="mar"),
     # As moedas douradas: laranja de pôr do sol, com moedinhas e brilhos.
     "moedas": dict(topo="#A84A20", base="#93401B", onda1="#C0602F", onda2="#D07A45", escura1="#7E3515",
                    escura2="#6C2D11", motivo="moedas"),

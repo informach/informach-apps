@@ -62,6 +62,10 @@ def nid():
     return f"node-{uuid.uuid4()}"
 
 
+# A entrelinha do texto de várias linhas (a regra dos textos em card pede entre 1,15 e 1,3).
+ENTRELINHA = 1.2
+
+
 def tf(x=0, y=0, op=100, s=1):
     return {"x": x, "y": y, "rotation": 0, "sx": s, "sy": s, "opacity": op}
 
@@ -86,6 +90,7 @@ class Cena:
         # para o texto branco passar de 4,5 de contraste (Helena, 27/11/2026), com ondas, nuvens e brilhos nas bordas.
         # Um fundo por curso (artes/fundos_cursos.py): fundo="fundo-cade", "fundo-farol", ...
         aid, fw, fh = self.imagem(fundo)
+        self.fundo = fundo  # o kit muda um detalhe por curso (kit_cena.FUNDOS_VERDES)
         self.nos = [self.rect("Fundo · Azul jogo", 0, 0, 1920, 1080, AZUL_FUNDO),
                     {"id": nid(), "name": "Fundo · detalhes", "tag": "image", "assetId": aid,
                      "attrs": {"x": "0", "y": "0", "width": "1920", "height": "1080"}, "text": "", "children": [],
@@ -117,6 +122,9 @@ class Cena:
               "attrs": {"fill": cor, "x": "0", "y": "0", "font-size": str(tam), "font-family": familia,
                         "text-anchor": ancora, "font-weight": str(peso), "font-style": "normal"},
               "text": t, "transform": tf(x, y, op), "visible": True, "locked": False}
+        # Várias linhas: o texto com quebra e o textLayout do EdiSVG (cada linha vira um tspan, lineHeight em em).
+        if "\n" in t:
+            no["textLayout"] = {"lineHeight": ENTRELINHA}
         chave = f"{familia} {peso}"
         if chave in self.fonte:
             no["fontAssetId"] = self.fonte[chave]
@@ -264,7 +272,7 @@ class Cena:
         # A cena igual à que já está na pasta não é regravada: o render dela continua valendo e só a cena que
         # mudou renderiza de novo (Helena, 28/11/2026: refazer tudo por um ajuste que não toca as cenas).
         if os.path.exists(caminho) and _sem_ids(open(caminho, encoding="utf8").read()) == _sem_ids(novo):
-            print(caminho, info, "| igual: fica como está")
+            print(caminho, "| igual, fica como está", info)  # o trecho no fim: o editar-kit.sh lê dali
             return caminho
         open(caminho, "w", encoding="utf8").write(novo)
         print(caminho, info)

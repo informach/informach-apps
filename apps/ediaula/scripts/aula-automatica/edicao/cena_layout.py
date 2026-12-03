@@ -91,10 +91,12 @@ class Layout:
         if tag == "text":
             tam = float(a.get("font-size", 16))
             ft = self.fonte(a.get("font-family", ""), a.get("font-weight", "400"), tam)
+            linhas = no.get("text", "").split("\n")
+            entre = (len(linhas) - 1) * tam * (no.get("textLayout") or {}).get("lineHeight", 1.2)
             if ft is None:
-                w, (sobe, desce) = 0.55 * tam * len(no.get("text", "")), (0.75 * tam, 0.2 * tam)
+                w, (sobe, desce) = 0.55 * tam * max(len(lin) for lin in linhas), (0.75 * tam, 0.2 * tam)
             else:
-                w = ft.getlength(no.get("text", ""))
+                w = max(ft.getlength(lin) for lin in linhas)
                 asc, desc = ft.getmetrics()
                 # A altura das letras de verdade (a caixa da maiúscula e da minúscula com perna), não a da linha.
                 bb = ft.getbbox("ÁgHy")
@@ -102,7 +104,7 @@ class Layout:
             anc = a.get("text-anchor", "start")
             x0 = {"start": 0, "middle": -w / 2, "end": -w}.get(anc, 0) + float(a.get("x", 0))
             y = float(a.get("y", 0))
-            return x0, y - sobe, x0 + w, y + desce
+            return x0, y - sobe, x0 + w, y + desce + entre
         return None
 
     def quadro(self, f):
@@ -199,7 +201,12 @@ class Layout:
                 if "font-family" in attrs:
                     attrs["font-family"] = "'" + attrs["font-family"].strip("'\"") + "'"
                 at = " ".join(f'{k}="{v}"' for k, v in attrs.items())
-                inner = f'<text {at}>{no["text"].replace("&", "&amp;").replace("<", "&lt;")}</text>'
+                esc = no["text"].replace("&", "&amp;").replace("<", "&lt;")
+                if no.get("textLayout"):
+                    lh = no["textLayout"]["lineHeight"]
+                    esc = "".join(f'<tspan x="{attrs.get("x", 0)}" dy="{lh if k else 0}em">{lin}</tspan>'
+                                  for k, lin in enumerate(esc.split("\n")))
+                inner = f'<text {at}>{esc}</text>'
             elif "instance" in no:
                 # O componente: a prancheta dele no tempo da cena (velocidade, deslocamento e loop).
                 ins = no["instance"]

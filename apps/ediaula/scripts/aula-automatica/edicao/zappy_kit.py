@@ -6,7 +6,7 @@ As artes ficam em artes/zappy/ (cópias de sistema-zero/art/edisvg: derived/zapp
 sources/celebrando, pensando, alivio). Cada pose entra no arquivo da cena uma vez, como prancheta, e a cena põe um
 nó que é instância dela, tocando a animação da pose em loop, no compasso da cena.
 
-- falando: voa, bate as asas e pisca (o braço fica parado: ver `leve`); a boca mexe só nos trechos de fala (falas=[(ini, fim), ...]) e fica
+- falando: voa, bate as asas e pisca, com o braço parado e preso ao corpo (ver `leve` e `prender_bracos`); a boca mexe só nos trechos de fala (falas=[(ini, fim), ...]) e fica
   fechada no resto. São duas animações da mesma prancheta, "voar falando" e "voar calado", com o mesmo voo; a cena
   troca uma pela outra na hora da fala, sem pulo.
 - celebrando, pensando, alivio: a animação da pose em loop.
@@ -96,6 +96,8 @@ def registrar(c, pose):
     # e calado): dois Zappys falando e um pensando davam 276 e a cena não renderizava. O braço fica parado; o piscar
     # dos olhos (36) fica.
     leve = lambda v: not (pose == "falando" and nomes.get(v["targetId"], "").startswith("Braço"))
+    if pose == "falando":
+        prender_bracos(art)
     clips = art.get("vertexClips", [])
     novos_clips = []
 
@@ -103,8 +105,9 @@ def registrar(c, pose):
         aid = f"animation-zappy-{pose}-{uuid.uuid5(uuid.NAMESPACE_URL, nome)}"
         fator = FPS / base["fps"]
         total = round(base["frames"] * fator)
+        # Sem a deformação, o braço parado também não gira (o giro do aceno sem o traço dobrando junto não serve).
         tracks = [dict(copy.deepcopy(t), id=f"track-{uuid.uuid4()}", keys=_quadros(copy.deepcopy(t["keys"]), fator))
-                  for t in base["tracks"] if existe(t)]
+                  for t in base["tracks"] if existe(t) and leve(t)]
         tracks += [t for t in extra_tracks if existe(t)]
         c.anims_extra.append({"id": aid, "name": f"Zappy · {nome}", "fps": FPS, "frames": total, "mode": "loop",
                               "tracks": tracks})
@@ -133,6 +136,33 @@ def registrar(c, pose):
     c.d["artboards"].append(art)
     cache[pose] = anims
     return anims
+
+
+def prender_bracos(art):
+    """Põe o traço de cada braço ("Braço direito · traço", solto no topo da prancheta) dentro do grupo do braço
+    ("Braço direito", dentro do Mascote). No original é a deformação do traço que o faz acompanhar o voo do corpo;
+    sem ela (o limite de 256 acima), o braço ficava parado no lugar enquanto o corpo subia e descia, e parecia o braço
+    inteiro mudando de altura (Helena, 29/11/2026, na capa do Farol). Dentro do grupo, ele voa junto. Devolve
+    quantos traços mudaram de lugar (0 se já estavam presos)."""
+    grupos = {}
+
+    def acha(no):
+        if no.get("tag") == "g" and no.get("name", "").startswith("Braço"):
+            grupos[no["name"]] = no
+        for f in no.get("children", []):
+            acha(f)
+
+    for no in art["scene"]["nodes"]:
+        acha(no)
+    soltos = [no for no in art["scene"]["nodes"]
+              if no.get("name", "").endswith(" · traço") and no["name"][:-len(" · traço")] in grupos]
+    for no in soltos:
+        art["scene"]["nodes"].remove(no)
+        grupos[no["name"][:-len(" · traço")]].setdefault("children", []).append(no)
+    return len(soltos)
+
+
+PREFERIDA = {"pensando": "Voo pensativo"}
 
 
 def _instancia(c, pose, aid, altura, op):
@@ -164,7 +194,10 @@ def zappy_vivo(c, pose, x, y, altura, t0, t1=None, falas=(), pop=True):
             c.trilha(fala, "opacity", ch_f)
             c.trilha(calado, "opacity", ch_c)
     else:
-        nome = next(iter(anims))
+        # A animação de cada pose: a primeira do arquivo, menos no "pensando", que usa o "Voo pensativo". No
+        # "Pensando" um braço cruza a barriga até o queixo e, pequeno na cena, parece tudo embolado (Helena,
+        # 28/11/2026: "as mãozinhas ficam confusas, emboladas").
+        nome = PREFERIDA.get(pose) if PREFERIDA.get(pose) in anims else next(iter(anims))
         filhos = [_instancia(c, pose, anims[nome], altura, 100)]
     g = c.grupo(f"Zappy · {pose}", x + altura / 2, y + altura / 2, filhos)
     c.nos.append(g)

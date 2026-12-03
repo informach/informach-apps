@@ -17,7 +17,7 @@ import {
   type Transform,
 } from "@shared/compose";
 import { dimHole, dimMaskSvg, drawnHighlight, highlightPolygonOnFrame } from "@shared/dim";
-import { gainAt } from "@shared/gain";
+import { fadeGainAt, gainAt } from "@shared/gain";
 import { transformAt, upsertKeyframe } from "@shared/keyframes";
 import {
   backgroundCss,
@@ -759,8 +759,9 @@ export function Preview(): ReactNode {
             (!!tail && t >= clipEnd(c) - tail) ||
             (info.role === "p" && needsVoice(asset, original));
           el.muted = muted;
-          // The clip's volume (above 100% too), its envelope, the music stepping aside for the
-          // voice and the tracks stepping aside for a highlighted one: one gain node.
+          // The clip's volume (above 100% too), its envelope, its own fades (as the export's
+          // afade), the music stepping aside for the voice and the tracks stepping aside for a
+          // highlighted one: one gain node.
           const music = ducks(track)
             ? duckGain(speech.current, t, ducking.current.depth, ducking.current.ramp)
             : 1;
@@ -768,7 +769,10 @@ export function Preview(): ReactNode {
             spotlit.current.length && !track.spotlight
               ? duckGain(spotlit.current, t, ducking.current.depth, ducking.current.ramp)
               : 1;
-          pool.setGain(el, muted ? 0 : c.volume * music * aside * gainAt(c.gain, t - c.start));
+          pool.setGain(
+            el,
+            muted ? 0 : c.volume * music * aside * gainAt(c.gain, t - c.start) * fadeGainAt(c, t),
+          );
           // The clip's own speed multiplies the playback rate (the browser keeps the pitch, like
           // atempo), also at half and a quarter of the speed with K held.
           const r = rate * clipSpeed(c);
