@@ -13,7 +13,7 @@
     "@informach/config": "workspace:*",
     "@informach/ui": "workspace:*",
     "lucide-react": "^0.469.0",
-    "next": "^16.4.2",
+    "next": "^16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
