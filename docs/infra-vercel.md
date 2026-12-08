@@ -23,6 +23,7 @@ No Railway cada serviço ficava ligado 24 horas e cobrava pela memória parada: 
 ## Cotas do plano gratuito que guiam tudo
 
 - **Vercel Hobby:** função de até 300 s, corpo de requisição de até 4,5 MB, 4 horas de CPU ativa e 1 milhão de invocações por mês, cron no máximo diário. **Passar da cota pausa a conta inteira por 30 dias.**
+- **Vercel Hobby, deploys:** 100 por dia na equipe inteira, e cada projeto conta o seu. Com 10 projetos, um push que crie deploy em todos gasta 10. Por isso o `vercel.json` de cada app desliga o deploy automático de qualquer branch que não seja a `main` (`git.deploymentEnabled`: `"**": false`, `"main": true`): até um deploy que o `ignoreCommand` cancela conta no limite. Em 08/12/2026 os pushes da branch da migração esgotaram o limite, e o merge seguinte só chegou a um projeto.
 - **Neon Free:** 100 CU-hora por mês e 1 GB por projeto. O banco dorme depois de 5 minutos sem uso. Passar da cota suspende o banco até o mês seguinte.
 - **Upstash Free:** 500 mil comandos por mês e 256 MB.
 
@@ -36,7 +37,7 @@ Consequências no código:
 ## Deploy e migração
 
 1. Push na `main`. Cada projeto Vercel recebe o push pelo GitHub.
-2. `ignoreCommand` ([`scripts/vercel/ignore-build.mjs`](../scripts/vercel/ignore-build.mjs)) pula tudo que não é `main` (não há prévia) e, na `main`, pula o app que a mudança não alcança (`turbo-ignore`).
+2. Só a `main` cria deploy (`git.deploymentEnabled` no `vercel.json`). Na `main`, o `ignoreCommand` ([`scripts/vercel/ignore-build.mjs`](../scripts/vercel/ignore-build.mjs)) pula o app que a mudança não alcança (`turbo-ignore`).
 3. `buildCommand` ([`scripts/vercel/build.mjs`](../scripts/vercel/build.mjs)): em produção, aplica as migrações pela URL direta (`pnpm --filter @informach/db db:migrate`), confere o OAuth do desktop no Edi (`setup:oauth`) e só então compila.
 4. O deploy só entra no ar quando o build termina. No Hobby os builds da equipe rodam um de cada vez.
 
