@@ -67,7 +67,9 @@ export const SITE_PRODUCTS: readonly SiteProduct[] = [
       "Aulas com explicação e prática juntas",
       "Estúdio de blocos e uma turma para mostrar o que criou",
     ],
-    price: `${SISTEMA_ZERO.monthly} por mês ou ${SISTEMA_ZERO.annual} por ano`,
+    price: SALES_PAUSED
+      ? SALES_PAUSED_LABEL
+      : `${SISTEMA_ZERO.monthly} por mês ou ${SISTEMA_ZERO.annual} por ano`,
     cta: { label: "Conhecer o Sistema Zero", href: "#sistema-zero" },
     icon: "/sistema-zero/zappy.webp",
     brand: { background: "#0062D6", foreground: "#FFFFFF", link: "#0062D6" },
