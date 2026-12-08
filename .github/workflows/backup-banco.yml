@@ -53,9 +53,21 @@ jobs:
           test -s banco.dump.age
           echo "Tamanho cifrado: $(du -h banco.dump.age | cut -f1)"
       - name: Guardar no R2
+        # Pela API S3 do R2, que é o que o token de bucket ("Leitura e gravação
+        # de objetos") alcança: a chave de acesso é o ID do token e a secreta é
+        # o SHA-256 do valor dele, como a Cloudflare documenta.
         run: |
           set -euo pipefail
-          npx --yes wrangler@4 r2 object put \
-            "informach-backups/banco/$(date -u +%Y-%m-%dT%H%MZ).dump.age" \
-            --file banco.dump.age --remote > /dev/null
+          verify() {
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$1" | jq -r '.result.id // empty'
+          }
+          token_id=$(verify "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/tokens/verify" || true)
+          if [ -z "$token_id" ]; then
+            token_id=$(verify "https://api.cloudflare.com/client/v4/user/tokens/verify" || true)
+          fi
+          if [ -z "$token_id" ]; then echo "O token do R2 não foi aceito pela Cloudflare"; exit 1; fi
+          secret=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$token_id"
+          echo "::add-mask::$secret"
+          AWS_ACCESS_KEY_ID="$token_id" AWS_SECRET_ACCESS_KEY="$secret" AWS_DEFAULT_REGION=auto             aws s3 cp banco.dump.age             "s3://informach-backups/banco/$(date -u +%Y-%m-%dT%H%MZ).dump.age"             --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"             --only-show-errors
           echo "Guardado em informach-backups/banco/"
