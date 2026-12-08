@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { openCompassoAccount } from "@informach/billing/collection-accounts";
 import { getAppUrl } from "@informach/config/domains";
+import { SALES_PAUSED, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { db, eq } from "@informach/db";
 import {
   checkoutIntents,
@@ -74,16 +75,23 @@ test("explains why an existing paid period blocks a new subscription", async ({ 
   await expect(legacy).toContainText("Cozya");
   await expect(legacy.getByRole("button", { name: "Conferir contrato" })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByText("Assinar o Compasso", { exact: true }).click();
-  await page
-    .getByLabel(
-      "Quero iniciar a assinatura agora, com renovação automática. Posso cancelar a próxima renovação pela minha conta.",
-    )
-    .check();
-  await page.getByRole("button", { name: "Continuar para pagamento" }).click();
-  await expect(page.locator(".subscribe-choice").getByRole("status")).toContainText(
-    "período já pago",
-  );
+  if (SALES_PAUSED) {
+    // Venda pausada: nem chega a haver oferta para recusar; conferir o contrato
+    // anterior (acima) continua aberto, porque não é venda nova.
+    await expect(page.getByText(SALES_PAUSED_TEXT, { exact: true })).toBeVisible();
+    await expect(page.getByText("Assinar o Compasso", { exact: true })).toHaveCount(0);
+  } else {
+    await page.getByText("Assinar o Compasso", { exact: true }).click();
+    await page
+      .getByLabel(
+        "Quero iniciar a assinatura agora, com renovação automática. Posso cancelar a próxima renovação pela minha conta.",
+      )
+      .check();
+    await page.getByRole("button", { name: "Continuar para pagamento" }).click();
+    await expect(page.locator(".subscribe-choice").getByRole("status")).toContainText(
+      "período já pago",
+    );
+  }
   expect(
     await db.select().from(checkoutIntents).where(eq(checkoutIntents.userId, actor.id)),
   ).toHaveLength(0);
@@ -127,7 +135,10 @@ test("explains why an existing paid period blocks a new subscription", async ({ 
   const account = await openCompassoAccount(db, actor.id, group.id);
   await page.reload();
   const future = page.getByRole("region", { name: "Continuidade do Compasso" });
-  await expect(future.getByRole("button", { name: "Conferir continuidade" })).toBeEnabled();
+  // Programar a continuidade é compromisso novo: fecha com a venda pausada.
+  if (SALES_PAUSED)
+    await expect(future.getByRole("button", { name: "Conferir continuidade" })).toBeDisabled();
+  else await expect(future.getByRole("button", { name: "Conferir continuidade" })).toBeEnabled();
   const startsAt = new Date(Math.ceil(oldSubscription.currentPeriodEnd.getTime() / 1000) * 1000);
   await db.insert(legacyFutureIntents).values({
     accountId: account.id,

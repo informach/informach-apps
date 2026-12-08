@@ -29,6 +29,7 @@ export type BillingPanelData = {
   futureContract: Awaited<ReturnType<typeof activeLegacyFutureIntent>>;
   coordination: Awaited<ReturnType<typeof activeLegacyCoordination>>;
   enabled: boolean;
+  migrationsEnabled: boolean;
   operations: ReturnType<typeof billingAvailability>;
 };
 const money = (cents: number) =>
@@ -165,7 +166,7 @@ export function BillingPanel({
                   groupId={group.id}
                   groupName={group.name}
                   subscriptionId={contract.id}
-                  enabled={data.enabled}
+                  enabled={data.migrationsEnabled}
                 />
               )}
             </article>
@@ -173,7 +174,7 @@ export function BillingPanel({
           {data.legacyContracts.hasMore && (
             <p>Há outros contratos antigos; consulte a equipe para concluir a conferência.</p>
           )}
-          {!data.enabled && (
+          {!data.migrationsEnabled && (
             <p className="small-note">
               A migração será disponibilizada após a preparação da cobrança.
             </p>
@@ -225,14 +226,14 @@ export function BillingPanel({
                   sourceName={findApp(wallet.sourceApp)?.name ?? wallet.sourceApp}
                   groupId={group.id}
                   groupName={group.name}
-                  enabled={data.enabled}
+                  enabled={data.migrationsEnabled}
                 />
               ) : (
                 <p>Escolha uma família na sua conta para conferir a transferência.</p>
               )}
             </article>
           ))}
-          {!data.enabled && (
+          {!data.migrationsEnabled && (
             <p className="small-note">
               A transferência será disponibilizada depois da preparação dos contratos e saldos
               anteriores.
