@@ -1,3 +1,4 @@
+import { SALES_PAUSED, SALES_PAUSED_LABEL, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { expect, test } from "@playwright/test";
 
 test("public demo carries lunchboxes into shopping, preserves unchanged checks and resets", async ({
@@ -157,26 +158,35 @@ test("public copy, offer, FAQ and signup links work without JavaScript", async (
     await expect(page.locator("#primeiro-convite")).toContainText(
       "14 dias grátis, sem cartão. Não vira assinatura sozinho.",
     );
-    // The cycle is a pair of native radios: the annual price shows first and the monthly one is
-    // a tap away, without JavaScript.
     const pro = page.locator(".landing-plan-pro");
-    await expect(pro.locator('[data-cycle="anual"] .plan-price')).toHaveText(/R\$\s*499\s*por ano/);
-    await expect(
-      page.getByRole("link", { name: "Conhecer o Compasso anual", exact: true }),
-    ).toHaveAttribute("href", "/signup?plan=pro&cycle=anual");
-    await expect(
-      page.getByRole("link", { name: "Conhecer o Compasso mensal", exact: true }),
-    ).toHaveCount(0);
-    await pro.getByText("Mensal", { exact: true }).click();
-    await expect(pro.locator('[data-cycle="mensal"] .plan-price')).toHaveText(
-      /R\$\s*49,90\s*por mês/,
-    );
-    await expect(
-      page.getByRole("link", { name: "Conhecer o Compasso mensal", exact: true }),
-    ).toHaveAttribute("href", "/signup?plan=pro&cycle=mensal");
-    await expect(
-      page.getByRole("link", { name: "Conhecer o Compasso anual", exact: true }),
-    ).toHaveCount(0);
+    if (SALES_PAUSED) {
+      // Venda pausada: o cartão do Compasso diz isso no lugar do preço, sem link de assinar.
+      await expect(pro.locator(".plan-price")).toHaveText(SALES_PAUSED_LABEL);
+      await expect(pro).toContainText(SALES_PAUSED_TEXT);
+      await expect(page.getByRole("link", { name: /^Conhecer o Compasso/ })).toHaveCount(0);
+    } else {
+      // The cycle is a pair of native radios: the annual price shows first and the monthly one
+      // is a tap away, without JavaScript.
+      await expect(pro.locator('[data-cycle="anual"] .plan-price')).toHaveText(
+        /R\$\s*499\s*por ano/,
+      );
+      await expect(
+        page.getByRole("link", { name: "Conhecer o Compasso anual", exact: true }),
+      ).toHaveAttribute("href", "/signup?plan=pro&cycle=anual");
+      await expect(
+        page.getByRole("link", { name: "Conhecer o Compasso mensal", exact: true }),
+      ).toHaveCount(0);
+      await pro.getByText("Mensal", { exact: true }).click();
+      await expect(pro.locator('[data-cycle="mensal"] .plan-price')).toHaveText(
+        /R\$\s*49,90\s*por mês/,
+      );
+      await expect(
+        page.getByRole("link", { name: "Conhecer o Compasso mensal", exact: true }),
+      ).toHaveAttribute("href", "/signup?plan=pro&cycle=mensal");
+      await expect(
+        page.getByRole("link", { name: "Conhecer o Compasso anual", exact: true }),
+      ).toHaveCount(0);
+    }
     // Who makes it: the same photo and words as the Informach site, and the Instagram direct.
     const founders = page.locator("#quem-faz");
     await expect(founders.getByRole("heading", { level: 2 })).toHaveText(

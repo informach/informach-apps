@@ -1,4 +1,5 @@
 import { getAppUrl } from "@informach/config/domains";
+import { SALES_PAUSED, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { expect, test } from "@playwright/test";
 import { browserFamily, enterAgenda, family } from "./fixtures/compasso";
 
@@ -63,10 +64,19 @@ for (const [cycle, product] of [
     await page.goto(`/signup?plan=pro&cycle=${cycle}`);
     const central = getAppUrl("conta", "development");
     await expect(page).toHaveURL(`${central}/?familia=${f.groupId}&plano=${cycle}#compasso`);
-    await expect(page.getByRole("combobox", { name: "Periodicidade", exact: true })).toHaveValue(
-      product,
-    );
-    await expect(page.getByRole("button", { name: "Continuar para pagamento" })).toBeDisabled();
+    // Venda pausada: a central chega ao mesmo lugar e diz isso no lugar da oferta.
+    const offer = async () => {
+      if (SALES_PAUSED) {
+        await expect(page.getByText(SALES_PAUSED_TEXT, { exact: true })).toBeVisible();
+        await expect(page.getByRole("combobox", { name: "Periodicidade" })).toHaveCount(0);
+      } else
+        await expect(
+          page.getByRole("combobox", { name: "Periodicidade", exact: true }),
+        ).toHaveValue(product);
+    };
+    await offer();
+    if (!SALES_PAUSED)
+      await expect(page.getByRole("button", { name: "Continuar para pagamento" })).toBeDisabled();
     await page.context().clearCookies();
     await page.goto(`${central}/?familia=${f.groupId}&plano=${cycle}`);
     await expect(page).toHaveURL(/\/entrar\?next=/);
@@ -74,9 +84,7 @@ for (const [cycle, product] of [
     await page.getByLabel("Senha", { exact: true }).fill(f.password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(`${central}/?familia=${f.groupId}&plano=${cycle}`);
-    await expect(page.getByRole("combobox", { name: "Periodicidade", exact: true })).toHaveValue(
-      product,
-    );
+    await offer();
   });
 }
 

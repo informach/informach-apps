@@ -1,3 +1,4 @@
+import { SALES_PAUSED, SALES_PAUSED_LABEL } from "@informach/config/sales";
 import { expect, test } from "@playwright/test";
 
 test.setTimeout(120_000);
@@ -97,18 +98,30 @@ for (const selection of ["free", "monthly", "annual"] as const) {
     });
     await page.goto("/");
     const pricing = page.locator("#planos");
-    await expect(pricing.getByRole("button", { name: "Mensal", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    // O seletor só habilita depois da hidratação: daí em diante o clique conta
-    // e o rastreador da página já está ouvindo os botões.
-    await expect(pricing.getByRole("button", { name: "Mensal", exact: true })).toBeEnabled();
-    await expect(pricing).toContainText("49,90");
-    if (selection === "annual") {
-      await pricing.getByRole("button", { name: /^Anual/ }).click();
-      await expect(pricing).toContainText("499,00");
-      await expect(pricing).toContainText("41,58");
+    if (SALES_PAUSED) {
+      // Venda pausada: o cartão do Compasso diz isso no lugar do preço, sem link
+      // de assinar, e o seletor de ciclo fica escondido. Só a conta grátis segue.
+      await expect(pricing).toContainText(SALES_PAUSED_LABEL);
+      await expect(pricing.getByRole("link", { name: "Conhecer o Compasso" })).toHaveCount(0);
+      if (selection !== "free") return;
+      // O seletor escondido continua dizendo quando a página hidratou.
+      await expect(
+        pricing.getByRole("button", { name: "Mensal", exact: true, includeHidden: true }),
+      ).toBeEnabled();
+    } else {
+      await expect(pricing.getByRole("button", { name: "Mensal", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      // O seletor só habilita depois da hidratação: daí em diante o clique conta
+      // e o rastreador da página já está ouvindo os botões.
+      await expect(pricing.getByRole("button", { name: "Mensal", exact: true })).toBeEnabled();
+      await expect(pricing).toContainText("49,90");
+      if (selection === "annual") {
+        await pricing.getByRole("button", { name: /^Anual/ }).click();
+        await expect(pricing).toContainText("499,00");
+        await expect(pricing).toContainText("41,58");
+      }
     }
     const cta =
       selection === "free"

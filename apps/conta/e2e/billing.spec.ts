@@ -5,6 +5,7 @@ import { persistCompassoSubscriptionSnapshot } from "@informach/billing/compasso
 import { createCompassoWallet } from "@informach/billing/credits";
 import { PRODUCTS } from "@informach/config";
 import { getAppUrl } from "@informach/config/domains";
+import { SALES_PAUSED } from "@informach/config/sales";
 import { db, eq, sql } from "@informach/db";
 import {
   collectionPlanChanges,
@@ -113,11 +114,16 @@ test("payer contract, pending purchase and private wallet history", async ({ pag
   await expect(page.locator(".wallet-balance")).toContainText("200");
   const contract = page.getByRole("region", { name: "Seu contrato Compasso" });
   await expect(contract).toContainText("Família Oliveira");
-  await contract.getByText("Trocar periodicidade", { exact: true }).click();
-  await expect(contract).toContainText("R$ 499 por ano");
-  await expect(contract.getByRole("button", { name: "Agendar troca" })).toBeDisabled();
-  await expect(contract.locator('input[name="expectedEnd"]')).toHaveValue(end.toISOString());
-  await contract.getByText("Trocar periodicidade", { exact: true }).click();
+  if (SALES_PAUSED) {
+    // Venda pausada: trocar de plano é compromisso novo e some da tela.
+    await expect(contract.getByText("Trocar periodicidade", { exact: true })).toHaveCount(0);
+  } else {
+    await contract.getByText("Trocar periodicidade", { exact: true }).click();
+    await expect(contract).toContainText("R$ 499 por ano");
+    await expect(contract.getByRole("button", { name: "Agendar troca" })).toBeDisabled();
+    await expect(contract.locator('input[name="expectedEnd"]')).toHaveValue(end.toISOString());
+    await contract.getByText("Trocar periodicidade", { exact: true }).click();
+  }
   await contract.getByText("Cancelar renovação", { exact: true }).click();
   await expect(
     contract.getByText(
@@ -133,11 +139,20 @@ test("payer contract, pending purchase and private wallet history", async ({ pag
   expect(await page.content()).not.toContain("fixture-must-not-reach-browser");
   // Test mode never opens a live checkout; the configured rollout state disables payment controls.
   await expect(page.getByRole("button", { name: "Pagamento e comprovantes" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Comprar créditos", exact: true })).toHaveCount(3);
-  for (const button of await page
-    .getByRole("button", { name: "Comprar créditos", exact: true })
-    .all())
-    await expect(button).toBeDisabled();
+  if (SALES_PAUSED) {
+    // Venda pausada: a loja de créditos não aparece, e o resto da conta segue igual.
+    await expect(page.getByRole("button", { name: "Comprar créditos", exact: true })).toHaveCount(
+      0,
+    );
+  } else {
+    await expect(page.getByRole("button", { name: "Comprar créditos", exact: true })).toHaveCount(
+      3,
+    );
+    for (const button of await page
+      .getByRole("button", { name: "Comprar créditos", exact: true })
+      .all())
+      await expect(button).toBeDisabled();
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
