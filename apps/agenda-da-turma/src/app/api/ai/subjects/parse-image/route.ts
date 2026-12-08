@@ -12,7 +12,9 @@ export const maxDuration = 60;
 
 // Base64 inflates ~33%; 5 MB raw ≈ 7 MB string + data URL prefix. Margem
 // pequena (8 MB chars) pra uma JPEG legítima de 5 MB caber.
-const MAX_DATA_URL_CHARS = 8_000_000;
+// Uma função na Vercel aceita até 4,5 MB de corpo. A foto já chega reduzida
+// (lado maior de 1280 px), bem abaixo disso; o teto só barra o anormal.
+const MAX_DATA_URL_CHARS = 4_000_000;
 const MAX_IMAGE_REQUEST_BYTES = MAX_DATA_URL_CHARS + 1024;
 
 const requestSchema = z.object({

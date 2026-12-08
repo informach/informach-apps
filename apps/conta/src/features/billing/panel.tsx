@@ -10,6 +10,7 @@ import type { activeLegacyCoordination } from "@informach/billing/legacy-coordin
 import type { activeLegacyFutureIntent } from "@informach/billing/legacy-future-contract";
 import { APPS, findApp, PRODUCTS } from "@informach/config";
 import { COMPASSO_POLICY } from "@informach/config/collections";
+import { SALES_PAUSED, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import type { billingAvailability } from "./availability";
 import { CoordinationForm } from "./coordination-form";
 import { BillingForm } from "./form";
@@ -68,6 +69,7 @@ export function SubscriptionOffer({
   enabled: boolean;
   initialCycle?: "monthly" | "annual";
 }) {
+  if (SALES_PAUSED) return <p className="small-note">{SALES_PAUSED_TEXT}</p>;
   return (
     <details className="subscribe-choice" open={initialCycle !== undefined}>
       <summary>Assinar o Compasso</summary>
@@ -321,7 +323,8 @@ export function BillingPanel({
                       />
                     </div>
                   ))}
-                {sub.status === "active" &&
+                {!SALES_PAUSED &&
+                  sub.status === "active" &&
                   !sub.cancelAtPeriodEnd &&
                   memberGroup &&
                   !selected.account.closedAt &&
@@ -436,7 +439,7 @@ export function BillingPanel({
           </details>
         </section>
       )}
-      {sales && (
+      {sales && !SALES_PAUSED && (
         <section aria-label="Comprar créditos" className="credit-shop">
           <div className="section-heading">
             <div>

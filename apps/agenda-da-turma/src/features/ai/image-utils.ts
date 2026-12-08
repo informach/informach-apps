@@ -9,7 +9,7 @@
 // qualidade/dimensão se reflete em ambos.
 
 export const MAX_IMAGE_SOURCE_BYTES = 25 * 1024 * 1024;
-export const MAX_IMAGE_DATA_URL_CHARS = 8_000_000;
+export const MAX_IMAGE_DATA_URL_CHARS = 4_000_000;
 export const ACCEPTED_IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
 export type AcceptedImageMime = (typeof ACCEPTED_IMAGE_MIMES)[number];
 

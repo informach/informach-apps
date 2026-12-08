@@ -313,7 +313,7 @@ describe("deployment environment", () => {
     expect(() =>
       validateEnvironment({
         ...base,
-        RAILWAY_ENVIRONMENT_ID: "production",
+        VERCEL: "1",
         RECREIO_ISOLATED_TEST: "1",
       }),
     ).toThrow();
@@ -323,7 +323,7 @@ describe("deployment environment", () => {
       validateEnvironment({
         ...production,
         NODE_ENV: "development",
-        RAILWAY_ENVIRONMENT_ID: "production",
+        VERCEL: "1",
         REDIS_URL: undefined,
       }),
     ).toThrow("Redis");
@@ -365,7 +365,7 @@ describe("deployment environment", () => {
       validateEnvironment({
         ...production,
         NODE_ENV: "development",
-        RAILWAY_ENVIRONMENT_ID: "production",
+        VERCEL: "1",
         RECREIO_JOGO_DE_TESTE: "1",
       }),
     ).toThrow("RECREIO_JOGO_DE_TESTE");

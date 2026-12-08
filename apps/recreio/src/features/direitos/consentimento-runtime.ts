@@ -31,7 +31,7 @@ export async function comRuntimeDoConsentimento<T>(
     fonte: string;
   }) => Promise<T>,
 ) {
-  const fonte = process.env.NEXT_PUBLIC_RAILWAY_GIT_COMMIT_SHA;
+  const fonte = process.env.NEXT_PUBLIC_DEPLOYMENT_COMMIT;
   assertAllowed(
     fonte && /^[a-f0-9]{40}$/.test(fonte),
     "INDISPONIVEL",

@@ -12,7 +12,7 @@ export function noticeErrorMessage(code: string) {
       "Essa matéria não pertence à turma atual da criança. Escolha outra ou deixe sem matéria.",
     VERIFY_EMAIL: "Confirme seu e-mail antes de mandar o primeiro recado.",
     AI_DISABLED: "A leitura de recados está fora do ar agora. Dá para escrever a atividade.",
-    INVALID_ATTACHMENT: "Use uma imagem JPG, PNG ou WebP, ou um PDF válido, de até 5 MB.",
+    INVALID_ATTACHMENT: "Use uma imagem JPG, PNG ou WebP, ou um PDF válido, de até 3 MB.",
     SELECT_PDF_PAGES: "Selecione de uma a três páginas válidas do PDF.",
     PROCESSING:
       "A Agenda ainda está lendo este recado. Espere um pouco e abra de novo. Mandar outra vez não gasta outra leitura.",

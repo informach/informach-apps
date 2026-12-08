@@ -26,7 +26,7 @@ type Stage = "idle" | "preview" | "parsing" | "not_recipe";
 
 const PARSE_ENDPOINT = "/api/ai/recipes/parse-image";
 const MAX_SOURCE_IMAGE_BYTES = 25 * 1024 * 1024;
-const MAX_DATA_URL_CHARS = 8_000_000;
+const MAX_DATA_URL_CHARS = 4_000_000;
 const ACCEPTED_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
 const RESIZE_TARGETS = [
   { maxDim: 1280, quality: 0.85 },

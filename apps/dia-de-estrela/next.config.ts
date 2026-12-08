@@ -1,4 +1,5 @@
 import path from "node:path";
+import { deploymentCommit, deploymentEnvironment } from "@informach/config/deployment";
 import { isolatedNextOptions } from "@informach/config/next-testing";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
@@ -20,15 +21,11 @@ const config: NextConfig = {
   // A voz gravada de uma tarefa (até ~300 KB) e a foto da meta (até 250 KB)
   // chegam por server action; o resto dos formulários é pequeno.
   experimental: { serverActions: { bodySizeLimit: "512kb" } },
-  // O Railway expõe ambiente e commit também no build; o cliente do Sentry os
-  // recebe daqui, sem variável NEXT_PUBLIC_* criada à mão.
+  // A plataforma expõe ambiente e commit também no build; o cliente do Sentry
+  // os recebe daqui, sem variável NEXT_PUBLIC_* criada à mão.
   env: {
-    NEXT_PUBLIC_RAILWAY_ENVIRONMENT_NAME:
-      process.env.NEXT_PUBLIC_RAILWAY_ENVIRONMENT_NAME ??
-      process.env.RAILWAY_ENVIRONMENT_NAME ??
-      "",
-    NEXT_PUBLIC_RAILWAY_GIT_COMMIT_SHA:
-      process.env.NEXT_PUBLIC_RAILWAY_GIT_COMMIT_SHA ?? process.env.RAILWAY_GIT_COMMIT_SHA ?? "",
+    NEXT_PUBLIC_DEPLOYMENT_ENVIRONMENT: deploymentEnvironment(),
+    NEXT_PUBLIC_DEPLOYMENT_COMMIT: deploymentCommit() ?? "",
   },
   async headers() {
     return [

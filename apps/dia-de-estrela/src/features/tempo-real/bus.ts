@@ -159,7 +159,8 @@ export function fluxoDaFamilia(
       heartbeat = setInterval(() => {
         void send(": ping\n\n");
       }, 15_000);
-      lifetime = setTimeout(close, 5 * 60_000);
+      // Abaixo do teto de 300 s de uma função na Vercel; o navegador reconecta sozinho.
+      lifetime = setTimeout(close, 280_000);
       void send("retry: 5000\n\n");
     },
     cancel() {

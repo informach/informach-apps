@@ -12,7 +12,7 @@ import {
   RefreshIcon,
   ShieldIcon,
 } from "../components/site/icons";
-import { billingConfigured } from "../features/billing/catalog";
+import { salesOpen } from "../features/billing/catalog";
 import { suitePricing } from "../features/billing/pricing";
 import { FAQ, JOURNEY, TOOL_FEATURES } from "../features/marketing/content";
 import {
@@ -31,7 +31,7 @@ const toolName = (id: (typeof EDI_TOOLS)[number]["id"]) =>
   EDI_TOOLS.find((tool) => tool.id === id)?.name ?? id;
 
 export default function Home() {
-  const billingOpen = billingConfigured(getEnv());
+  const billingOpen = salesOpen(getEnv());
   const pricing = suitePricing();
   return (
     <>

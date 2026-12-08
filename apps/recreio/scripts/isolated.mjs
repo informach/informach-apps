@@ -185,7 +185,7 @@ const testEnv = {
   RECREIO_FINANCIAL_JOBS_MODE: jornadaDoEncerramento ? "on" : "off",
   RECREIO_RENEWAL_JOBS_MODE: jornadaDasTrocas || jornadaDoEncerramento ? "on" : "off",
   RECREIO_PORTAL_RENEWAL_MODE: jornadaDasTrocas || jornadaDoEncerramento ? "native" : "legacy",
-  NEXT_PUBLIC_RAILWAY_GIT_COMMIT_SHA: process.env.GITHUB_SHA ?? "0".repeat(40),
+  GIT_COMMIT_SHA: process.env.GITHUB_SHA ?? "0".repeat(40),
   RECREIO_TRIAL_MODE:
     trialExperiment || jornadaDoInicio || commercialSetup || commercialCheckout
       ? "experiment"

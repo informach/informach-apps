@@ -1,4 +1,5 @@
 import path from "node:path";
+import { deploymentCommit, deploymentEnvironment } from "@informach/config/deployment";
 import { isolatedNextOptions } from "@informach/config/next-testing";
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
@@ -19,15 +20,11 @@ const config: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "256kb" } },
   // Só em desenvolvimento: o playground passa os IPs da rede local para abrir no celular.
   allowedDevOrigins: process.env.BORA_DEV_ORIGINS?.split(",").filter(Boolean),
-  // O Railway expõe ambiente e commit também no build; o cliente do Sentry os
-  // recebe daqui, sem variável NEXT_PUBLIC_* criada à mão.
+  // A plataforma expõe ambiente e commit também no build; o cliente do Sentry
+  // os recebe daqui, sem variável NEXT_PUBLIC_* criada à mão.
   env: {
-    NEXT_PUBLIC_RAILWAY_ENVIRONMENT_NAME:
-      process.env.NEXT_PUBLIC_RAILWAY_ENVIRONMENT_NAME ??
-      process.env.RAILWAY_ENVIRONMENT_NAME ??
-      "",
-    NEXT_PUBLIC_RAILWAY_GIT_COMMIT_SHA:
-      process.env.NEXT_PUBLIC_RAILWAY_GIT_COMMIT_SHA ?? process.env.RAILWAY_GIT_COMMIT_SHA ?? "",
+    NEXT_PUBLIC_DEPLOYMENT_ENVIRONMENT: deploymentEnvironment(),
+    NEXT_PUBLIC_DEPLOYMENT_COMMIT: deploymentCommit() ?? "",
   },
   async headers() {
     return [

@@ -1,5 +1,7 @@
 # Bastidores em produção
 
+> **Desde dezembro de 2026 este app roda na Vercel**, e o projeto do Railway foi desligado. Onde roda cada peça, crons, migração no build e cotas do plano gratuito: [`docs/infra-vercel.md`](../../docs/infra-vercel.md). As instruções de Railway abaixo ficam como histórico; a venda está pausada (`SALES_PAUSED`).
+
 Serviço `@informach/admin` (`67f2d87b-02cb-422a-b019-aa57cd584d14`) no projeto `informach-apps`, ambiente `production`, em `https://admin.informach.com.br`. A configuração do serviço e dos dois crons (`cron-admin-watch`, a cada 5 minutos, e `cron-admin-weekly`, segunda e terça às 11:00 UTC, com envio único por semana) está em [`.railway/railway.ts`](../../.railway/railway.ts). Os dois crons usam a imagem `alpine/curl` fixada por digest, a mesma dos outros crons novos. Fluxo geral de IaC no [runbook](../../docs/deploy-runbook.md#infraestrutura-como-código-railway-iac).
 
 No ar desde 17/10/2026, 22:01 UTC, com `ADMIN_LAUNCHED` aplicado, as migrações `0072` e `0073` aplicadas pelo migrator no deploy de `fb39612` e a titular como primeiro owner. A primeira entrada real dela em produção (senha, código por e-mail e ativação das duas etapas) funcionou por volta das 22:10 UTC. A trava do último owner sob concorrência num Postgres real continua coberta só por teste unitário. `ADMIN_LAUNCHED` fica em `true`: virar para `false` e aplicar não desliga o Bastidores com segurança, apaga as variáveis, o domínio e os dois crons. Os passos abaixo ficam como registro e para reconstruir o serviço.

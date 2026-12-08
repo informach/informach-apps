@@ -1,6 +1,7 @@
 import { webSsoEnvironment } from "@informach/auth/web-sso-contract";
 import { COMPASSO_POLICY } from "@informach/config/collections";
 import { getAppUrl } from "@informach/config/domains";
+import { SALES_PAUSED, SALES_PAUSED_LABEL, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { ArrowUpRight, Check, Compass, Lightbulb, Sprout } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
@@ -313,13 +314,24 @@ export default function Home() {
                 {COMPASSO_POLICY.capacity.adults} adultos e {COMPASSO_POLICY.capacity.dependents}{" "}
                 dependentes, com acessos definidos por perfil.
               </p>
-              <p className="mt-5 font-display text-4xl font-semibold text-tinta">
-                {brl(COMPASSO_POLICY.monthlyAmountCents)}
-                <span className="text-base font-normal">/mês</span>
-              </p>
-              <p className="mt-1 text-sm">
-                Ou {brl(COMPASSO_POLICY.annualAmountCents)} por ano, cobrados de uma vez.
-              </p>
+              {SALES_PAUSED ? (
+                <>
+                  <p className="mt-5 font-display text-4xl font-semibold text-tinta">
+                    {SALES_PAUSED_LABEL}
+                  </p>
+                  <p className="mt-1 text-sm">{SALES_PAUSED_TEXT}</p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-5 font-display text-4xl font-semibold text-tinta">
+                    {brl(COMPASSO_POLICY.monthlyAmountCents)}
+                    <span className="text-base font-normal">/mês</span>
+                  </p>
+                  <p className="mt-1 text-sm">
+                    Ou {brl(COMPASSO_POLICY.annualAmountCents)} por ano, cobrados de uma vez.
+                  </p>
+                </>
+              )}
               <ul className="mt-5 grid gap-2 text-sm">
                 {[
                   "Todas as trilhas do ano escolar",
@@ -333,11 +345,13 @@ export default function Home() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-6">
-                <LinkChapa href={central} tom="verde">
-                  Conhecer o Compasso <ArrowUpRight size={16} aria-hidden="true" />
-                </LinkChapa>
-              </div>
+              {!SALES_PAUSED && (
+                <div className="mt-6">
+                  <LinkChapa href={central} tom="verde">
+                    Conhecer o Compasso <ArrowUpRight size={16} aria-hidden="true" />
+                  </LinkChapa>
+                </div>
+              )}
             </Chapa>
             <p className="mt-4 text-sm text-tinta-suave">
               Cancelamento a qualquer momento pela Minha conta. Sem anúncios e sem venda de dados.

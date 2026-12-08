@@ -1,6 +1,7 @@
 import { COMPASSO_POLICY, getCollectionApps } from "@informach/config/collections";
 import { INFORMACH_CONTACT } from "@informach/config/contact";
 import { getAppUrl } from "@informach/config/domains";
+import { SALES_PAUSED, SALES_PAUSED_LABEL } from "@informach/config/sales";
 import { BillingPanel, type BillingPanelData, SubscriptionOffer } from "../billing/panel";
 import { FamilyForm } from "./forms";
 import { FamilyManagement, ReceiveInvitation } from "./management";
@@ -234,11 +235,19 @@ export function AccountDashboard({
                 Um conjunto de aplicativos para cuidar da rotina, aprender e criar espaço para o que
                 importa.
               </p>
-              <div className="price">
-                {money(COMPASSO_POLICY.monthlyAmountCents)}
-                <small>/mês</small>
-              </div>
-              <p className="plan-annual">ou {money(COMPASSO_POLICY.annualAmountCents)} por ano</p>
+              {SALES_PAUSED ? (
+                <div className="price">{SALES_PAUSED_LABEL}</div>
+              ) : (
+                <>
+                  <div className="price">
+                    {money(COMPASSO_POLICY.monthlyAmountCents)}
+                    <small>/mês</small>
+                  </div>
+                  <p className="plan-annual">
+                    ou {money(COMPASSO_POLICY.annualAmountCents)} por ano
+                  </p>
+                </>
+              )}
               <ul>
                 <li>Os aplicativos web do Compasso</li>
                 <li>{COMPASSO_POLICY.ai.monthlyCredits} créditos de IA a cada mês</li>

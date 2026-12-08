@@ -1,4 +1,5 @@
 import { webSsoEnvironment } from "@informach/auth/web-sso-contract";
+import { isHostedDeployment } from "@informach/config/deployment";
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
@@ -113,12 +114,12 @@ if (typeof window === "undefined") {
   }
 
   // Optimization mode and deployment origin are separate. Only the registered
-  // loopback origin can use HTTP; a Railway deployment must use its HTTPS origin.
+  // loopback origin can use HTTP; a hosted deployment must use its HTTPS origin.
   const deployment = webSsoEnvironment("agenda-da-turma", env.NEXT_PUBLIC_APP_URL);
   if (env.BETTER_AUTH_URL !== env.NEXT_PUBLIC_APP_URL)
     throw new Error("BETTER_AUTH_URL must equal the registered NEXT_PUBLIC_APP_URL origin");
-  if (process.env.RAILWAY_ENVIRONMENT_ID && deployment !== "production")
-    throw new Error("A Railway deployment must use the registered production HTTPS origin");
+  if (isHostedDeployment() && deployment !== "production")
+    throw new Error("A hosted deployment must use the registered production HTTPS origin");
 
   if (env.NODE_ENV === "production" && env.E2E_RELAX_AUTH_RATE_LIMITS === "1") {
     throw new Error(

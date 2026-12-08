@@ -5,6 +5,8 @@ import { authResult } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+/** O fluxo fecha sozinho em 280 s (`fluxoDaFamilia`); a função precisa durar até lá. */
+export const maxDuration = 300;
 
 /** Avisos "algo mudou" da família, para o tablet e o celular dos pais se atualizarem. */
 export async function GET(request: Request) {

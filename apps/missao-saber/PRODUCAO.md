@@ -1,5 +1,7 @@
 # Operação do Missão Saber
 
+> **Desde dezembro de 2026 este app roda na Vercel**, e o projeto do Railway foi desligado. Onde roda cada peça, crons, migração no build e cotas do plano gratuito: [`docs/infra-vercel.md`](../../docs/infra-vercel.md). As instruções de Railway abaixo ficam como histórico; a venda está pausada (`SALES_PAUSED`).
+
 Publicado em 13/09/2026 em https://missao-saber.informach.com.br. A versão comercial atende estudantes do 2º ano à 3ª série do ensino médio (onda 1 de 8º/9º, OBMEP N2, Canguru C e OLITEF N2; onda 2 de 3º a 5º, Canguru P e Mirim 2; onda 3 do ensino médio, OBMEP N3, Canguru J, Canguru S e OLITEF N3; e onda 4 de 2º e 3º, Mirim 1, publicadas em 26/09/2026) e permanece com `noindex` enquanto a família valida o produto. Compra e estudo não dependem de aprovação de conteúdo.
 
 ## Serviços

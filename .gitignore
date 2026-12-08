@@ -74,3 +74,7 @@ escolas_inep.csv
 # Per-run Compasso browser build artifacts (the runner owns their cleanup)
 .next-compasso-*/
 .compasso-tsconfig-*.json
+
+# Vercel CLI (vercel link / env pull)
+.vercel
+.env*.local

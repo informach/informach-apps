@@ -1,5 +1,6 @@
 import { COMPASSO_POLICY } from "@informach/config/collections";
 import { INFORMACH_CONTACT } from "@informach/config/contact";
+import { SALES_PAUSED, SALES_PAUSED_LABEL, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { BellRing, Footprints, Gift, ShieldCheck, Smartphone, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { Bau, Estrela, Lumi } from "@/components/desenhos";
@@ -138,10 +139,17 @@ export default async function Inicio() {
             </div>
             <div className="cartao border-estrela p-6">
               <h3 className="font-display text-2xl font-extrabold">Compasso</h3>
-              <p className="font-display text-3xl font-extrabold">
-                {brl(mensal)}/mês{" "}
-                <span className="text-lg text-tinta-suave">ou {brl(anual)}/ano</span>
-              </p>
+              {SALES_PAUSED ? (
+                <>
+                  <p className="font-display text-3xl font-extrabold">{SALES_PAUSED_LABEL}</p>
+                  <p className="mt-2 font-semibold text-tinta-suave">{SALES_PAUSED_TEXT}</p>
+                </>
+              ) : (
+                <p className="font-display text-3xl font-extrabold">
+                  {brl(mensal)}/mês{" "}
+                  <span className="text-lg text-tinta-suave">ou {brl(anual)}/ano</span>
+                </p>
+              )}
               <p className="mt-2 font-semibold text-tinta-suave">
                 Uma assinatura para os aplicativos web do Compasso, com até{" "}
                 {COMPASSO_POLICY.capacity.adults} adultos e {COMPASSO_POLICY.capacity.dependents}{" "}

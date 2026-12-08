@@ -11,8 +11,10 @@ import {
 
 export const runtime = "nodejs";
 
-const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
-const MAX_AUDIO_REQUEST_BYTES = MAX_AUDIO_BYTES + 1024 * 1024;
+// Uma função na Vercel aceita até 4,5 MB de corpo. Dois minutos de Opus a
+// 32 kbps dão cerca de 0,5 MB; o teto só barra o anormal.
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
+const MAX_AUDIO_REQUEST_BYTES = 4_400_000;
 const ALLOWED_MIME_PREFIX = "audio/";
 
 export async function POST(request: Request): Promise<Response> {

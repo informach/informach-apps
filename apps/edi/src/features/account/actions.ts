@@ -1,4 +1,5 @@
 "use server";
+import { SALES_PAUSED, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -41,6 +42,7 @@ export async function checkoutAction(productId: string) {
     .rateLimit({ key: "edi:checkout", max: 5, window: "1m" })
     .run(async ({ input, ctx }) => {
       if (!ctx.actor?.emailVerified) throw new Error("Confirme seu e-mail antes de assinar.");
+      if (SALES_PAUSED) throw new Error(SALES_PAUSED_TEXT);
       return createSuiteCheckout(ctx.actor.id, input);
     })(productId);
   redirect(stripeDestination(result.url));

@@ -19,7 +19,7 @@ Decisão de 13/11/2026: trabalhar e fazer commits na `main`, integrar mudanças 
 
 ## Mapa dos produtos
 
-O código fica em `informach/informach-apps`, atualmente público no GitHub. Arte licenciada permanece no repositório privado `informach/artes-3d`, fora deste checkout. Os aplicativos web são serviços separados no Railway, no projeto `informach-apps`, com o domínio da casa `informach.com.br` e subdomínios por produto. Reutilize a infraestrutura existente quando o contrato permitir; não proponha outro provedor ou outro banco como padrão.
+O código fica em `informach/informach-apps`, atualmente público no GitHub. Arte licenciada permanece no repositório privado `informach/artes-3d`, fora deste checkout. Desde dezembro de 2026 os aplicativos web rodam na Vercel (plano Hobby, um projeto por app), com Postgres no Neon, Redis no Upstash e crons num Worker da Cloudflare, sob o domínio da casa `informach.com.br` e subdomínios por produto; o mapa e os limites estão em [`docs/infra-vercel.md`](docs/infra-vercel.md). O plano Hobby só admite uso não comercial: a venda está pausada (`SALES_PAUSED` em `@informach/config/sales`) e não pode ser reaberta sem a troca de plano. Reutilize a infraestrutura existente quando o contrato permitir; não proponha outro provedor ou outro banco como padrão.
 
 | Diretório | Papel | Desenvolvimento local |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ O código fica em `informach/informach-apps`, atualmente público no GitHub. Art
 | `apps/dia-de-estrela` | Rotina visual da criança com passo a passo falado, lembretes, estrelas, loja de recompensas e alertas aos pais; tablet da criança pareado por código e área dos pais com PIN; sem IA. Ainda não publicado | Porta 3008; guia em `apps/dia-de-estrela/CLAUDE.md` |
 | `apps/recreio` | Recreio, portal da plataforma de jogos por assinatura (primeiro jogo: Morada). Por enquanto: conta por OTP, perfil próprio e sessão de aparelho, direito de jogar por concessão auditada, estante e conta; domínio e contratos em `packages/recreio`, tabelas no schema `recreio`. Alfa fechado com arte inicial D2 implantado; D3 em candidata, criação de casa e homologação completa pendentes | Porta 3009; guia em `apps/recreio/CLAUDE.md` |
 | `apps/morada-server` | Servidor do Morada, o primeiro jogo do Recreio: processo Node com vários mundos por instância, WebSocket, simulação com autoridade. Fala com o Recreio só pela API das instâncias. Alfa fechado implantado | Porta 3010; guia em `apps/morada-server/README.md` |
-| `apps/edi` | Portal, conta, cobrança, autenticação e licenças da suíte Edi; `edi.informach.com.br` no Railway | Porta 3006; estado comercial e distribuição no runbook |
+| `apps/edi` | Portal, conta, cobrança, autenticação e licenças da suíte Edi; `edi.informach.com.br` na Vercel | Porta 3006; estado comercial e distribuição no runbook |
 | `apps/conta` | Central compartilhada e emissor OIDC web do Compasso, em implementação; ainda sem implantação | Porta 3011; guia em `apps/conta/CLAUDE.md` |
 | `apps/edi-hub` | Central desktop de instalação, acesso e atualização da suíte | Electron, sem porta web fixa |
 | `apps/ediaula`, `apps/edicaptura`, `apps/edifoto`, `apps/edipdf`, `apps/edisvg`, `apps/ediplayer` | Seis ferramentas criativas em desenvolvimento; o EdiPlayer (player de vídeo com corte sem recodificar, junção e conversão) nasceu no próprio repositório | Electron, sem porta web fixa |
@@ -105,7 +105,7 @@ Registro histórico EdiSVG 5.8–5.13: fontes alternativas tipadas em `fontFallb
 | Ferramentas Electron e novas ferramentas Edi | [Arquitetura desktop](docs/arquitetura-desktop.md) e [regras dos apps](apps/AGENTS.md) |
 | Executar, desenvolver e testar o Hub e as ferramentas | [Guia de desenvolvimento Edi](docs/desenvolvimento-edi.md) |
 | Auditoria, dados pessoais e logs | [Política de auditoria](docs/audit-payload-policy.md) |
-| Deploy, provedores e migrations em produção | [Runbook de deploy](docs/deploy-runbook.md) e configuração Railway do app |
+| Deploy, provedores e migrations em produção | [Infraestrutura na Vercel](docs/infra-vercel.md); o [runbook do Railway](docs/deploy-runbook.md) é histórico |
 | Missão Saber publicado | [Operação do Missão Saber](apps/missao-saber/PRODUCAO.md) |
 | Bora Treinar e sua implantação | [Operação do Bora Treinar](apps/bora-treinar/PRODUCAO.md) |
 | Dia de Estrela e o que falta para publicar | [Operação do Dia de Estrela](apps/dia-de-estrela/PRODUCAO.md) |
@@ -135,7 +135,7 @@ Escolha verificações proporcionais à mudança. Testes de interface e banco us
 
 ## Deploy e segurança operacional
 
-- A configuração Railway de todos os serviços (apps, migrator, crons, Postgres, Redis e volumes) vive em `.railway/railway.ts`, IaC do projeto inteiro: recurso que sai do arquivo é apagado no próximo apply. Config as Code (`railway.toml`/`railway.json`) foi descontinuado e não deve voltar. Rodar `railway config plan` antes de qualquer `apply`, parar diante de destroy e rejeitar alterações em recursos fora da frente. Fluxo e gotchas em `docs/deploy-runbook.md`. Respeite `PORT`, a interface de rede e o start standalone adotado pelo app. Não alterar serviços existentes para adaptar um novo produto.
+- Cada app web é um projeto Vercel com `apps/<app>/vercel.json` (região `gru1`, build por `scripts/vercel/build.mjs`, que migra o banco antes de compilar, e `ignoreCommand` que só publica a `main`). Os crons são o Worker `infrastructure/cloudflare/informach-cron`, de hora em hora: nada pode acordar o banco do plano gratuito a cada poucos minutos. Função de até 300 s e corpo de até 4,5 MB. Detalhes e cotas em `docs/infra-vercel.md`. Não alterar projetos existentes para adaptar um novo produto.
 - Serviços já provisionados permanecem no grafo mesmo antes de ligar suas fontes. No corte Compasso, as únicas retiradas planejadas são os sete crons financeiros substituídos, depois de transferir suas obrigações e parar os escritores antigos; preservar jobs de e-mail, retenção, acesso e produtos independentes. Contrato, condições e teste offline em [infraestrutura Compasso](apps/conta/INFRAESTRUTURA.md); o teste não substitui o plano real.
 - O migrator compartilhado é separado dos apps. `/api/ready` protege a promoção de um build cujo banco esteja atrás; `/api/health` identifica o processo/commit e não comprova prontidão do banco. Não remover essa barreira para passar um deploy.
 - O migrator e `/api/ready` conferem o prefixo inteiro dos recibos Drizzle, não apenas `max(created_at)`. Histórico inconsistente exige investigação; não inserir/apagar recibos para passar o portão. Banco mais novo só é admitido com o prefixo conhecido completo; isso não garante que versões antigas suportem remoções de schema. No corte Compasso, parar os escritores antigos antes do DDL.
@@ -145,7 +145,7 @@ Escolha verificações proporcionais à mudança. Testes de interface e banco us
 - Webhooks verificam assinatura antes de efeitos e precisam de idempotência. O acesso depende da regra comercial do produto: no Edi, fatos de pagamento e licença assinada, não apenas `status === "active"`.
 - A suíte Edi usa GitHub Releases público em `informach/edi-releases` somente para instaladores e manifesto. O código permanece privado. O ambiente de publicação é `edi-release` do repositório de código.
 - No piloto Edi aprovado, assinaturas criptográficas próprias Ed25519 substituem a contratação de Authenticode/CDN; não equivalem a publicador certificado pelo Windows. Isso não remove a assinatura comercial Stripe nem autoriza desligar proteções do sistema.
-- Uma nova versão desktop é publicada pelo fluxo de tag/release `edi-v*`, não por qualquer push de código. A atualização não força o fechamento de trabalhos abertos. Login, licença e Stripe dependem do portal/backend Railway, não do GitHub.
+- Uma nova versão desktop é publicada pelo fluxo de tag/release `edi-v*`, não por qualquer push de código. A atualização não força o fechamento de trabalhos abertos. Login, licença e Stripe dependem do portal na Vercel, não do GitHub.
 - Implementação, testes locais, configuração remota, deploy, publicação e cobrança são estados distintos. Confirme cada um antes de declarar sucesso. Commit, merge e push exigem autorização da tarefa e os gates acordados; não forçar merge com falhas ocultas.
 
 ## Manutenção obrigatória da documentação

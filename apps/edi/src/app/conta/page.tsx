@@ -6,7 +6,7 @@ import { AccountHeader } from "../../components/site/headers";
 import { AccountView } from "../../features/account/account-view";
 import { loadAccount } from "../../features/account/actions";
 import { presentAccount } from "../../features/account/presenter";
-import { billingConfigured } from "../../features/billing/catalog";
+import { billingConfigured, salesOpen } from "../../features/billing/catalog";
 import { planFromParam, suitePricing } from "../../features/billing/pricing";
 import { getAuth } from "../../lib/auth";
 import { DEVICE_LIMIT, OFFLINE_HOURS } from "../../lib/desktop-limits";
@@ -37,6 +37,7 @@ export default async function AccountPage({
         <AccountView
           account={account}
           billingReady={billingConfigured(getEnv())}
+          salesOpen={salesOpen(getEnv())}
           pricing={pricing}
           initialPlan={plan ?? "mensal"}
           deviceLimit={DEVICE_LIMIT}

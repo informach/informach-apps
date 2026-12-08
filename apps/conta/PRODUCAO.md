@@ -1,5 +1,7 @@
 # Minha conta: preparação operacional do Compasso
 
+> **Desde dezembro de 2026 este app roda na Vercel**, e o projeto do Railway foi desligado. Onde roda cada peça, crons, migração no build e cotas do plano gratuito: [`docs/infra-vercel.md`](../../docs/infra-vercel.md). As instruções de Railway abaixo ficam como histórico; a venda está pausada (`SALES_PAUSED`).
+
 O corte de 14/11 foi executado; evidências e homologações ainda pendentes estão
 no [levantamento operacional](LEVANTAMENTO-2026-11-14.md#corte-de-1411--evidência-operacional).
 Os registros datados abaixo preservam o contexto anterior ao corte.

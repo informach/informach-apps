@@ -1,10 +1,11 @@
+import { deploymentCommit, deploymentEnvironment } from "@informach/config/deployment";
 import * as Sentry from "@sentry/nextjs";
 import { scrubEvent } from "./src/lib/telemetry";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
-  environment: process.env.RAILWAY_ENVIRONMENT_NAME ?? process.env.NODE_ENV,
-  release: process.env.RAILWAY_GIT_COMMIT_SHA,
+  environment: deploymentEnvironment(),
+  release: deploymentCommit() ?? undefined,
   sendDefaultPii: false,
   tracesSampleRate: 0,
   beforeSend: scrubEvent,

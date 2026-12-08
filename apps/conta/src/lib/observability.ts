@@ -1,3 +1,4 @@
+import { deploymentCommit, deploymentEnvironment } from "@informach/config/deployment";
 import "server-only";
 
 /** Sentry envelope endpoint derived from the DSN, the same route the cron
@@ -22,8 +23,8 @@ export function reportOperationalError(operation: string, _error?: unknown) {
     platform: "node",
     level: "error",
     message: operation,
-    environment: process.env.RAILWAY_ENVIRONMENT_NAME ?? process.env.NODE_ENV,
-    release: process.env.RAILWAY_GIT_COMMIT_SHA,
+    environment: deploymentEnvironment(),
+    release: deploymentCommit() ?? undefined,
     tags: { app: "conta", operation },
     fingerprint: ["conta", operation],
   };

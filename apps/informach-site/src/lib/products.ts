@@ -1,5 +1,6 @@
 import { PRODUCTS } from "@informach/config";
 import { APPS } from "@informach/config/apps";
+import { SALES_PAUSED, SALES_PAUSED_LABEL } from "@informach/config/sales";
 
 export type Audience = "criancas" | "familia" | "quem-ensina";
 
@@ -82,7 +83,9 @@ export const SITE_PRODUCTS: readonly SiteProduct[] = [
       "Do 2º ano do fundamental à 3ª série do médio",
       "Revisões nos dias certos e simulados",
     ],
-    price: `A partir de ${monthlyPrice("missao_individual_monthly")} por mês`,
+    price: SALES_PAUSED
+      ? `Primeiras missões grátis · ${SALES_PAUSED_LABEL.toLowerCase()}`
+      : `A partir de ${monthlyPrice("missao_individual_monthly")} por mês`,
     cta: { label: "Conhecer a Missão Saber", href: appUrl("missaoSaber") },
     icon: "/produtos/missao-saber.png",
     brand: { background: "#1E5A44", foreground: "#EAF6DD", link: "#1E5A44" },
@@ -98,7 +101,9 @@ export const SITE_PRODUCTS: readonly SiteProduct[] = [
       "No Pro, dois adultos, com acesso definido por criança",
       "Uma tela só para a criança marcar o que fez",
     ],
-    price: `Grátis para uma criança · Pro ${monthlyPrice("agenda_da_turma_pro_monthly")} por mês`,
+    price: SALES_PAUSED
+      ? `Grátis para uma criança · ${SALES_PAUSED_LABEL.toLowerCase()}`
+      : `Grátis para uma criança · Pro ${monthlyPrice("agenda_da_turma_pro_monthly")} por mês`,
     cta: { label: "Conhecer a Agenda", href: appUrl("agendaDaTurma") },
     icon: "/produtos/agenda-da-turma.svg",
     /* Azul da Agenda um tom abaixo de #006FFD: o texto branco de 13px precisa de 4,5:1 (fica 5,1:1). */
@@ -115,7 +120,9 @@ export const SITE_PRODUCTS: readonly SiteProduct[] = [
       "Semana planejada e porções ajustadas",
       "Lista de compras somada e modo de preparo",
     ],
-    price: `14 dias sem cartão · Pro ${monthlyPrice("cozya_pro_monthly")} por mês`,
+    price: SALES_PAUSED
+      ? `Grátis até 15 receitas · ${SALES_PAUSED_LABEL.toLowerCase()}`
+      : `14 dias sem cartão · Pro ${monthlyPrice("cozya_pro_monthly")} por mês`,
     cta: { label: "Conhecer o Cozya", href: appUrl("cozya") },
     icon: "/produtos/cozya.svg",
     brand: { background: "#FF7A3D", foreground: "#173247", link: "#B4501C" },
@@ -131,7 +138,9 @@ export const SITE_PRODUCTS: readonly SiteProduct[] = [
       "A câmera conta as repetições no próprio aparelho",
       "Perfis, níveis e um desafio por semana",
     ],
-    price: `Primeiro treino grátis · a partir de ${monthlyPrice("bora_individual_monthly")} por mês`,
+    price: SALES_PAUSED
+      ? `Primeiro treino grátis · ${SALES_PAUSED_LABEL.toLowerCase()}`
+      : `Primeiro treino grátis · a partir de ${monthlyPrice("bora_individual_monthly")} por mês`,
     cta: { label: "Conhecer o Bora Treinar", href: appUrl("boraTreinar") },
     icon: "/produtos/bora-treinar.png",
     /* O verde-limão do Bora não lê sobre o papel claro: o link usa um verde-oliva (6,2:1). */
@@ -148,7 +157,7 @@ export const SITE_PRODUCTS: readonly SiteProduct[] = [
       "Prints explicados, capas, PDFs, vetores e cortes de vídeo",
       "Para Windows, arquivos no seu computador",
     ],
-    price: `${monthlyPrice("edi_suite_monthly")} por mês`,
+    price: SALES_PAUSED ? SALES_PAUSED_LABEL : `${monthlyPrice("edi_suite_monthly")} por mês`,
     cta: { label: "Conhecer a Suíte Edi", href: appUrl("edi") },
     icon: "/produtos/edi.png",
     brand: { background: "#1F242A", foreground: "#F4F1EA", link: "#173247" },

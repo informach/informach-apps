@@ -1,5 +1,6 @@
 import { jsonUtf8 } from "@/features/ai/_shared";
 import { agendaAuthority } from "@/features/family/context";
+import { NOTICE_PARSE_MAX_REQUEST_BYTES } from "@/features/notices/limits";
 import { parseNotice } from "@/features/notices/parse-service";
 import { parseNoticeSchema } from "@/features/notices/schemas";
 import { getServerSession } from "@/lib/auth";
@@ -16,7 +17,9 @@ export async function POST(request: Request) {
   if (!session?.user) return jsonUtf8({ code: "UNAUTHORIZED" }, { status: 401 });
   try {
     await enforceRateLimit({ key: `notices:${session.user.id}`, limit: 12, windowSeconds: 3600 });
-    const parsed = parseNoticeSchema.safeParse(await readJsonWithSizeLimit(request, 7_200_000));
+    const parsed = parseNoticeSchema.safeParse(
+      await readJsonWithSizeLimit(request, NOTICE_PARSE_MAX_REQUEST_BYTES),
+    );
     if (!parsed.success) return jsonUtf8({ code: "INVALID_INPUT" }, { status: 400 });
     const result = await parseNotice(await agendaAuthority(session.user.id), parsed.data);
     return result.ok

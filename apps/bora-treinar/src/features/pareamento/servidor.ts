@@ -223,6 +223,7 @@ export function streamSse(
         let closed = false;
         let desassinar: (() => Promise<void>) | undefined;
         let batimento: ReturnType<typeof setInterval> | undefined;
+        let vida: ReturnType<typeof setTimeout> | undefined;
         let pending = 0;
         let sequence = Promise.resolve();
         const entregar = (texto: string) => {
@@ -252,6 +253,7 @@ export function streamSse(
           if (closed) return;
           closed = true;
           if (batimento) clearInterval(batimento);
+          if (vida) clearTimeout(vida);
           if (desassinar) void desassinar().catch(() => logger.error("pairing.unsubscribe_failed"));
           sinal.removeEventListener("abort", onAbort);
           try {
@@ -280,6 +282,9 @@ export function streamSse(
           const first = typeof inicial === "function" ? await inicial() : inicial;
           if (first) entregar(`data: ${first}\n\n`);
           if (!closed) batimento = setInterval(() => entregar(": ping\n\n"), 15_000);
+          // Uma função na Vercel dura no máximo 300 s. Fechar antes faz o EventSource
+          // reconectar sozinho em 3 s e receber o último estado logo na volta.
+          if (!closed) vida = setTimeout(() => encerrar(), 280_000);
         } catch {
           encerrar();
         }

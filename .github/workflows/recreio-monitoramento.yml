@@ -1,8 +1,9 @@
 name: Recreio - monitoramento externo
 
+# A sonda agendada a cada 5 minutos saiu em 08/12/2026, junto com o Railway:
+# o servidor do Morada ficou desligado, e bater no Recreio a cada 5 minutos
+# manteria acordado o banco do plano gratuito do Neon. Roda só à mão.
 on:
-  schedule:
-    - cron: "3-58/5 * * * *"
   workflow_dispatch:
     inputs:
       provar_transporte:

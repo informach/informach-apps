@@ -57,11 +57,32 @@ describe("billing admission during an operational sales pause", () => {
         STRIPE_PORTAL_CONFIGURATION_ID: "bpc_synthetic_fixture",
       },
       false,
+      false,
     );
     expect(
       Object.entries(operations)
         .filter(([, enabled]) => enabled)
         .map(([name]) => name),
     ).toEqual(["refresh", "portal"]);
+  });
+  it("closes every new commitment while sales are paused, keeping the existing contract serviced", () => {
+    const env = {
+      COMPASSO_BILLING_ENABLED: true,
+      STRIPE_SECRET_KEY: "sk_test_synthetic_fixture",
+      STRIPE_PORTAL_CONFIGURATION_ID: "bpc_synthetic_fixture",
+    };
+    const open = billingAvailability(env, true, false);
+    expect(open.subscribe && open["buy-credits"] && open["change-plan"]).toBe(true);
+    const paused = billingAvailability(env, true, true);
+    for (const operation of [
+      "subscribe",
+      "buy-credits",
+      "resume-purchase",
+      "restore-renewal",
+      "change-plan",
+      "accept-coordination",
+    ] as const)
+      expect(paused[operation]).toBe(false);
+    expect(paused["cancel-subscription"] && paused.refresh && paused.portal).toBe(true);
   });
 });

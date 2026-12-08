@@ -2,7 +2,7 @@ import { ExternalLink } from "lucide-react";
 import { Mono, Note, SectionTitle } from "@/components/blocks";
 import { StatusPill } from "@/components/status";
 import { formatRelative, formatTime } from "@/lib/format";
-import { RAILWAY_PROJECT_URL } from "@/lib/links";
+import { VERCEL_TEAM_URL } from "@/lib/links";
 import { latencyText, SERVICE_STATE } from "../labels";
 import type { OperationsView } from "../service";
 
@@ -95,15 +95,14 @@ export function ServicesSection({ view, now }: { view: OperationsView; now: Date
       </div>
       <Note>
         Situação e banco vêm da rota /api/ready de cada app; a versão vem de /api/health, que
-        responde mesmo quando o deploy vai mal. O "desde" vem da vigia, que confere a cada 5
-        minutos.{" "}
+        responde mesmo quando o deploy vai mal. O "desde" vem da vigia, que confere a cada hora.{" "}
         <a
-          href={RAILWAY_PROJECT_URL}
+          href={VERCEL_TEAM_URL}
           target="_blank"
           rel="noreferrer"
           className="inline-flex min-h-11 items-center gap-1 font-bold text-ink underline underline-offset-2"
         >
-          Abrir o projeto no Railway
+          Abrir os projetos na Vercel
           <ExternalLink aria-hidden="true" className="size-3.5" />
           <span className="sr-only">(abre em outra aba)</span>
         </a>

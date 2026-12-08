@@ -1,5 +1,6 @@
 "use client";
 import { COMPASSO_POLICY } from "@informach/config/collections";
+import { SALES_PAUSED, SALES_PAUSED_LABEL, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { Check, Lock } from "lucide-react";
 import {
   createContext,
@@ -148,14 +149,23 @@ function FolhaDePlanos({
         <strong>Incluído no Compasso.</strong> Uma assinatura para o Bora Treinar e os outros
         aplicativos web do pacote.
       </p>
-      <p className="num plan-price">
-        {reais(COMPASSO_POLICY.monthlyAmountCents)}
-        <small>/mês</small>
-      </p>
-      <p className="muted">
-        ou {reais(COMPASSO_POLICY.annualAmountCents)} por ano. Teste de {COMPASSO_POLICY.trialDays}{" "}
-        dias sem cartão para famílias elegíveis.
-      </p>
+      {SALES_PAUSED ? (
+        <>
+          <p className="num plan-price">{SALES_PAUSED_LABEL}</p>
+          <p className="muted">{SALES_PAUSED_TEXT}</p>
+        </>
+      ) : (
+        <>
+          <p className="num plan-price">
+            {reais(COMPASSO_POLICY.monthlyAmountCents)}
+            <small>/mês</small>
+          </p>
+          <p className="muted">
+            ou {reais(COMPASSO_POLICY.annualAmountCents)} por ano. Teste de{" "}
+            {COMPASSO_POLICY.trialDays} dias sem cartão para famílias elegíveis.
+          </p>
+        </>
+      )}
       <a className="btn primary big" href={estado.accountUrl}>
         Ver Compasso na Minha conta
       </a>
