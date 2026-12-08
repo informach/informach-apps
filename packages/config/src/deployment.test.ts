@@ -21,17 +21,10 @@ describe("deployment", () => {
     expect(isHostedDeployment(env)).toBe(true);
   });
 
-  it("aceita o Railway enquanto a virada não termina", () => {
-    const env = {
-      RAILWAY_ENVIRONMENT_ID: "env",
-      RAILWAY_ENVIRONMENT_NAME: "production",
-      RAILWAY_GIT_COMMIT_SHA: "def456",
-      RAILWAY_DEPLOYMENT_ID: "dep",
-    };
-    expect(deploymentCommit(env)).toBe("def456");
-    expect(deploymentId(env)).toBe("dep");
-    expect(deploymentEnvironment(env)).toBe("production");
-    expect(isHostedDeployment(env)).toBe(true);
+  it("ignora as variáveis do Railway, que deixou de ser a casa dos apps", () => {
+    const env = { RAILWAY_ENVIRONMENT_ID: "env", RAILWAY_GIT_COMMIT_SHA: "def456" };
+    expect(deploymentCommit(env)).toBeNull();
+    expect(isHostedDeployment(env)).toBe(false);
   });
 
   it("fora de plataforma não inventa commit nem hospedagem", () => {

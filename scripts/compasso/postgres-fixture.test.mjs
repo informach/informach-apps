@@ -90,23 +90,23 @@ test("migrator and readiness reject skipped receipts without modifying the datab
       assert.equal(result.status, 0, result.stderr);
       return JSON.parse(result.stdout.trim());
     };
-    const railway = {
-      RAILWAY_ENVIRONMENT_ID: "isolated-railway-fixture",
+    const production = {
+      INFORMACH_PRODUCTION_DATABASE: "1",
       COMPASSO_CUTOVER_RELEASE: "",
     };
-    const held = migrate(railway);
+    const held = migrate(production);
     assert.notEqual(held.status, 0);
     assert.match(held.stderr, /Compasso cutover is held/);
     const [unmodified] =
       await client`select to_regclass('drizzle.__drizzle_migrations') as relation`;
     assert.equal(unmodified.relation, null);
-    const initial = migrate({ ...railway, COMPASSO_CUTOVER_RELEASE: "compasso-2026-11" });
+    const initial = migrate({ ...production, COMPASSO_CUTOVER_RELEASE: "compasso-2026-11" });
     assert.equal(initial.status, 0, initial.stderr);
     assert.equal(ready().ok, true);
     const [before] = await client`select count(*)::int as n from drizzle.__drizzle_migrations`;
     assert.equal(migrate().status, 0);
     // The completed batch does not hold later deploys after the release flag is removed.
-    assert.equal(migrate(railway).status, 0);
+    assert.equal(migrate(production).status, 0);
     const [repeated] = await client`select count(*)::int as n from drizzle.__drizzle_migrations`;
     assert.equal(repeated.n, before.n);
     // A receipt newer than the build is allowed only with the complete known prefix.

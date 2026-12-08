@@ -35,15 +35,15 @@ async function main() {
     const applied = table?.name ? await readHistory() : [];
     const before = assessMigrationHistory(expected, applied);
     if (before === "inconsistent") throw new MigrationPreconditionError("HISTORY_INCONSISTENT");
-    // Production migrations run from the deploy workflow (and, until the move
-    // off Railway ends, from Railway's migrator). Keep the existing schema until
-    // the coordinated Compasso cutover; once this batch is present, later
-    // unrelated migrations need no such flag.
+    // Production migrations run from the Vercel production build
+    // (`scripts/vercel/build.mjs` sets INFORMACH_PRODUCTION_DATABASE). Keep the
+    // existing schema until the coordinated Compasso cutover; once this batch is
+    // present, later unrelated migrations need no such flag.
     const compassoEnd = journal.entries.find(
       (entry) => entry.tag === "0162_military_dexter_bennett",
     )?.when;
     if (
-      (process.env.INFORMACH_PRODUCTION_DATABASE === "1" || process.env.RAILWAY_ENVIRONMENT_ID) &&
+      process.env.INFORMACH_PRODUCTION_DATABASE === "1" &&
       compassoEnd !== undefined &&
       !applied.includes(compassoEnd) &&
       process.env.COMPASSO_CUTOVER_RELEASE !== "compasso-2026-11"

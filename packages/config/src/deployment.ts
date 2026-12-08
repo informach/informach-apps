@@ -1,8 +1,7 @@
 /**
- * Fatos do deploy que está servindo, lidos das variáveis que a plataforma
- * injeta. A Vercel é a casa dos apps desde dezembro de 2026; as variáveis do
- * Railway continuam lidas só enquanto a virada não termina, para que o mesmo
- * build sirva nas duas casas durante a transição.
+ * Fatos do deploy que está servindo, lidos das variáveis que a Vercel injeta
+ * (a casa dos apps desde dezembro de 2026). `GIT_COMMIT_SHA` cobre builds fora
+ * dela, como os ensaios isolados.
  */
 type Environment = Record<string, string | undefined>;
 
@@ -13,24 +12,17 @@ function first(...values: (string | undefined)[]): string | null {
 
 /** Commit que está servindo, ou `null` fora de uma plataforma (desenvolvimento local). */
 export function deploymentCommit(environment: Environment = process.env): string | null {
-  return first(
-    environment.VERCEL_GIT_COMMIT_SHA,
-    environment.GIT_COMMIT_SHA,
-    environment.RAILWAY_GIT_COMMIT_SHA,
-  );
+  return first(environment.VERCEL_GIT_COMMIT_SHA, environment.GIT_COMMIT_SHA);
 }
 
 /** Identificador do deploy na plataforma, ou `null`. */
 export function deploymentId(environment: Environment = process.env): string | null {
-  return first(environment.VERCEL_DEPLOYMENT_ID, environment.RAILWAY_DEPLOYMENT_ID);
+  return first(environment.VERCEL_DEPLOYMENT_ID);
 }
 
 /** Nome do ambiente para o Sentry e para os relatórios: `production`, `preview` ou o `NODE_ENV`. */
 export function deploymentEnvironment(environment: Environment = process.env): string {
-  return (
-    first(environment.VERCEL_ENV, environment.RAILWAY_ENVIRONMENT_NAME, environment.NODE_ENV) ??
-    "development"
-  );
+  return first(environment.VERCEL_ENV, environment.NODE_ENV) ?? "development";
 }
 
 /**
@@ -39,5 +31,5 @@ export function deploymentEnvironment(environment: Environment = process.env): s
  * configuração local num serviço publicado, mesmo que `NODE_ENV` diga outra coisa.
  */
 export function isHostedDeployment(environment: Environment = process.env): boolean {
-  return Boolean(environment.VERCEL || environment.RAILWAY_ENVIRONMENT_ID);
+  return Boolean(environment.VERCEL);
 }

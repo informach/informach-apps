@@ -12,7 +12,6 @@
     "test:integration": "pnpm -w compasso:test:integration --agenda-only",
     "test:ai-eval": "vitest run --config vitest.eval.config.ts",
     "pilot:report": "node scripts/pilot-report.mjs",
-    "routine:job": "node scripts/run-routine-job.mjs",
     "e2e": "node ../../scripts/compasso/app-e2e.mjs agenda-da-turma",
     "e2e:install": "playwright install chromium"
   },
