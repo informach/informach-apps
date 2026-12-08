@@ -10,7 +10,9 @@ if (process.env.NODE_ENV === "production" && !process.env.NEXT_SERVER_ACTIONS_EN
   throw new Error("NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is required for production builds");
 const config: NextConfig = {
   output: "standalone",
-  deploymentId: process.env.NEXT_DEPLOYMENT_ID ?? deploymentCommit() ?? undefined,
+  // Identificador estável por versão. A Vercel aceita no máximo 32 caracteres, e
+  // o hash do commit tem 40: os 32 primeiros continuam únicos na prática.
+  deploymentId: process.env.NEXT_DEPLOYMENT_ID ?? deploymentCommit()?.slice(0, 32) ?? undefined,
   distDir:
     process.env.RECREIO_ISOLATED_TEST === "1"
       ? isolatedSuffix
