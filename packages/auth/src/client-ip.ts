@@ -14,14 +14,12 @@ import { getIP } from "better-auth/api";
  * voltar na frente da Vercel**: o `X-Real-IP` passaria a ser o endereço do
  * Cloudflare, e todo mundo cairia num contador só.
  *
- * Enquanto a virada não termina, o mesmo build ainda serve no Railway, atrás
- * do Cloudflare. Lá a borda põe em `X-Real-IP` o `CF-Connecting-IP` das faixas
- * IPv4 do Cloudflare e registra `0.0.0.0` para quem chega por IPv6; pular esse
- * valor faz a leitura seguir para o `CF-Connecting-IP`, que nesse caso foi
- * escrito pelo próprio Cloudflare (a origem do Railway só tem IPv4). Na Vercel
- * o `X-Real-IP` sempre vem preenchido, e um `CF-Connecting-IP` forjado nunca é
- * lido. O `X-Forwarded-For` padrão do Better Auth não entra: com mais de um
- * endereço e sem proxy confiável, o Better Auth descarta o valor.
+ * `CF-Connecting-IP` e o `0.0.0.0` confiável vêm da época do Railway atrás do
+ * Cloudflare, quando a borda dele registrava `0.0.0.0` para quem chegava por
+ * IPv6. Na Vercel o `X-Real-IP` sempre vem preenchido, então um
+ * `CF-Connecting-IP` forjado nunca é lido. O `X-Forwarded-For` padrão do Better
+ * Auth não entra: com mais de um endereço e sem proxy confiável, o Better Auth
+ * descarta o valor.
  *
  * As faixas do Cloudflare não entram como confiáveis de propósito: WARP e o
  * Retransmissão Privada do iCloud saem por elas, e quem usa os dois voltaria

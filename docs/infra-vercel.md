@@ -1,6 +1,6 @@
 # Infraestrutura na Vercel
 
-Desde dezembro de 2026 os apps web do monorepo rodam na Vercel, no plano Hobby (gratuito), e o projeto `informach-apps` do Railway foi desligado. Este documento é a fonte do "onde roda o quê". O passo a passo antigo do Railway continua em [`deploy-runbook.md`](deploy-runbook.md) só como histórico.
+Desde 08/12/2026 os apps web do monorepo rodam na Vercel, no plano Hobby (gratuito), e o projeto `informach-apps` do Railway foi apagado no mesmo dia, depois da virada conferida. O projeto `sistema-zero` do Railway é outro e continua lá. Este documento é a fonte do "onde roda o quê". O passo a passo antigo do Railway continua em [`deploy-runbook.md`](deploy-runbook.md) só como histórico.
 
 ## Por que, e o limite que isso impõe
 
@@ -65,3 +65,16 @@ Cada projeto tem as próprias variáveis de produção. As que vieram do Railway
 1. Trocar a equipe da Vercel para o plano Pro.
 2. Pôr `SALES_PAUSED = false` em `packages/config/src/sales.ts`.
 3. Conferir se os crons precisam voltar a rodar a cada 5 minutos (no Pro, o próprio cron da Vercel roda a cada minuto) e se o Neon continua no Free.
+
+## O que foi guardado do Railway
+
+Antes de apagar o projeto, tudo que só existia lá foi copiado. Os arquivos estão cifrados com a chave age da titular (a mesma do backup diário, guardada fora do repositório):
+
+| O quê | No computador da titular | No R2 (`informach-backups/railway/`) |
+|---|---|---|
+| Cópia final do banco (pg_dump, Postgres 18) | `informach-railway-final-2026-12-08.dump.age` | `banco-final-2026-12-08.dump.age` |
+| Variáveis de todos os 40 serviços, incluindo as chaves de custódia do Recreio | `informach-railway-variaveis-2026-12-08.json.age` | `variaveis-2026-12-08.json.age` |
+| Arte do Morada (volume `morada-arte`, 383 arquivos) | `informach-railway-morada-arte-2026-12-08.tgz.age` | `morada-arte-2026-12-08.tgz.age` |
+| Buckets do Recreio (backups cifrados de hora em hora e o livro de direitos) | pasta `informach-railway-recreio-buckets-2026-12-08` (2,1 GB) | `recreio-buckets/` (livro de direitos e as três capturas mais recentes) |
+
+Os buckets do Recreio já vêm cifrados com as chaves que estão no arquivo de variáveis. Os registros DNS `morada-server` e `_railway-verify.*` foram apagados. As ferramentas de backup do Recreio e o servidor do Morada ainda leem variáveis do Railway; ficam assim até voltarem a ter onde rodar.

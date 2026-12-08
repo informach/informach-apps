@@ -10,10 +10,11 @@ Os apps web saem do Railway (mais de US$ 30 por mês para dois usuários) para a
 Vercel Hobby, com Neon, Upstash e o Worker `informach-cron`. Venda pausada em
 todos os produtos (`SALES_PAUSED`), porque o Hobby é só para uso não comercial;
 Morada desligado. Mapa, cotas e deploy em [infra-vercel.md](infra-vercel.md).
-Estado: projetos, banco (ensaio restaurado e conferido), Redis e variáveis
-prontos na Vercel; código na branch `feat/vercel-migracao`. Faltam o merge, a
-virada de DNS com o dump final, o Worker de crons, o backup no R2 e, depois de
-7 dias estável, apagar o projeto do Railway (só com confirmação da titular).
+Estado: concluída em 08/12/2026. Os 10 apps respondem na Vercel (`gru1`) com
+os domínios de sempre; banco final restaurado e conferido; Worker de crons
+rodando de hora em hora; backup diário no R2 testado com restauração. O projeto
+`informach-apps` do Railway foi apagado depois de guardar banco, variáveis,
+buckets do Recreio e arte do Morada (registro em infra-vercel.md).
 O projeto `sistema-zero` do Railway não faz parte desta frente.
 
 ## Recreio — fechamento independente da plataforma
