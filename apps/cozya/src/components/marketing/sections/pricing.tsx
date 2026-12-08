@@ -1,3 +1,4 @@
+import { SALES_PAUSED, SALES_PAUSED_LABEL, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import {
@@ -95,7 +96,7 @@ export function Pricing() {
           <article className="landing-plan landing-plan-pro" aria-labelledby="pro-title">
             <div className="plan-head">
               <h3 id="pro-title">Compasso</h3>
-              <fieldset className="plan-cycle">
+              <fieldset hidden={SALES_PAUSED} className="plan-cycle">
                 <legend className="sr-only">Ciclo de cobrança</legend>
                 <label>
                   <input type="radio" name="ciclo-pro" value="mensal" />
@@ -107,26 +108,38 @@ export function Pricing() {
                 </label>
               </fieldset>
             </div>
-            {CYCLES.map((cycle) => (
-              <div key={cycle.value} className="plan-cycle-price" data-cycle={cycle.value}>
-                <p className="plan-price">
-                  {cycle.price}
-                  <span className="plan-period">{cycle.period}</span>
-                </p>
-                <p className="plan-billing-note">{cycle.note}</p>
-              </div>
-            ))}
-            <FeatureList items={PRO} />
-            {CYCLES.map((cycle) => (
-              <Link
-                key={cycle.value}
-                data-cycle={cycle.value}
-                className="landing-button landing-button-primary plan-cta"
-                href={`/signup?plan=pro&cycle=${cycle.value}`}
-              >
-                {cycle.cta}
-              </Link>
-            ))}
+            {SALES_PAUSED ? (
+              <>
+                <div className="plan-cycle-price">
+                  <p className="plan-price">{SALES_PAUSED_LABEL}</p>
+                  <p className="plan-billing-note">{SALES_PAUSED_TEXT}</p>
+                </div>
+                <FeatureList items={PRO} />
+              </>
+            ) : (
+              <>
+                {CYCLES.map((cycle) => (
+                  <div key={cycle.value} className="plan-cycle-price" data-cycle={cycle.value}>
+                    <p className="plan-price">
+                      {cycle.price}
+                      <span className="plan-period">{cycle.period}</span>
+                    </p>
+                    <p className="plan-billing-note">{cycle.note}</p>
+                  </div>
+                ))}
+                <FeatureList items={PRO} />
+                {CYCLES.map((cycle) => (
+                  <Link
+                    key={cycle.value}
+                    data-cycle={cycle.value}
+                    className="landing-button landing-button-primary plan-cta"
+                    href={`/signup?plan=pro&cycle=${cycle.value}`}
+                  >
+                    {cycle.cta}
+                  </Link>
+                ))}
+              </>
+            )}
           </article>
           <article className="landing-plan landing-plan-free" aria-labelledby="free-title">
             <div className="plan-head">

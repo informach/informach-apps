@@ -15,7 +15,9 @@
     "./edi-tools": "./src/edi-tools.ts",
     "./edi-brand": "./src/edi-brand.ts",
     "./contact": "./src/contact.ts",
-    "./next-testing": "./src/next-testing.ts"
+    "./next-testing": "./src/next-testing.ts",
+    "./deployment": "./src/deployment.ts",
+    "./sales": "./src/sales.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

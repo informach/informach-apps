@@ -1,5 +1,7 @@
 # Operação do Dia de Estrela
 
+> **Desde dezembro de 2026 este app roda na Vercel**, e o projeto do Railway foi desligado. Onde roda cada peça, crons, migração no build e cotas do plano gratuito: [`docs/infra-vercel.md`](../../docs/infra-vercel.md). As instruções de Railway abaixo ficam como histórico; a venda está pausada (`SALES_PAUSED`).
+
 **Ainda não publicado.** O código, os testes e a documentação entraram na `main` em 06/11/2026; o serviço não existe no Railway (`ESTRELA_LAUNCHED = false`). Nada foi criado no Stripe, no Sentry, no Railway ou no Cloudflare. Este registro diz o que falta e em que ordem; datas e identificadores reais entram aqui conforme forem criados, nunca segredos.
 
 Destino previsto: `https://dia-de-estrela.informach.com.br`, no projeto Railway `informach-apps`, ambiente `production`, com o PostgreSQL e o Redis compartilhados.

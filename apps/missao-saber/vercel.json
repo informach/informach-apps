@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["gru1"],
+  "installCommand": "pnpm install --frozen-lockfile --filter @informach/missao-saber...",
+  "buildCommand": "node ../../scripts/vercel/build.mjs missao-saber",
+  "ignoreCommand": "node ../../scripts/vercel/ignore-build.mjs"
+}

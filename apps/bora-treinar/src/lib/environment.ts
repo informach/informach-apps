@@ -1,4 +1,5 @@
 import { isStripePriceIdConfigured } from "@informach/config";
+import { isHostedDeployment } from "@informach/config/deployment";
 import { z } from "zod";
 
 export const schema = z.object({
@@ -48,7 +49,7 @@ export function validateEnvironment(input: NodeJS.ProcessEnv) {
     throw new Error("Live billing requires a live Stripe key.");
   if (value.STRIPE_MODE === "dev" && !/^(sk|rk)_test_/.test(value.STRIPE_SECRET_KEY))
     throw new Error("Local billing requires a test Stripe key.");
-  if (input.RAILWAY_ENVIRONMENT_ID || (value.NODE_ENV === "production" && !local)) {
+  if (isHostedDeployment(input) || (value.NODE_ENV === "production" && !local)) {
     if (input.COMPASSO_ISOLATED_DATABASE === "1")
       throw new Error("Isolated tests cannot run on a deployed service.");
     if (

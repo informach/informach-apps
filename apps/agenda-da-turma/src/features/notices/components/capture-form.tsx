@@ -27,9 +27,10 @@ import {
 } from "../actions";
 import { draftFromExtractedAction } from "../draft-from-extraction";
 import { readLastChild, rememberLastChild } from "../last-child";
+import { NOTICE_ATTACHMENT_MAX_BYTES, NOTICE_ATTACHMENT_MAX_LABEL } from "../limits";
 import { noticeErrorMessage } from "../messages";
 import { takeHandedPhoto } from "../photo-handoff";
-import { buildPdfFromPhotos, MAX_PHOTOS, type Photo } from "../photo-pdf";
+import { buildPdfFromPhotos, fitPhoto, MAX_PHOTOS, type Photo } from "../photo-pdf";
 import {
   countedNoun,
   firstDueSentence,
@@ -100,6 +101,8 @@ function blankAction(
     },
   };
 }
+/** Foto de celular acima disto nem tenta: reduzir no navegador travaria o aparelho. */
+const MAX_SOURCE_PHOTO_BYTES = 25 * 1024 * 1024;
 /** De onde veio a data, curto, para a linha de resumo de cada atividade lida. */
 const ORIGIN_SHORT: Record<NoticeActionInput["dateOrigin"], string> = {
   school: "a escola disse",
@@ -580,9 +583,12 @@ export function CaptureForm({
       setSource("whatsapp");
       return;
     }
+    const isImage = ["image/png", "image/jpeg", "image/webp"].includes(file.type);
     if (
-      file.size > 5 * 1024 * 1024 ||
-      !["image/png", "image/jpeg", "image/webp", "application/pdf"].includes(file.type)
+      (!isImage && file.type !== "application/pdf") ||
+      // Foto maior que o limite é reduzida logo abaixo; PDF não tem como.
+      (!isImage && file.size > NOTICE_ATTACHMENT_MAX_BYTES) ||
+      file.size > MAX_SOURCE_PHOTO_BYTES
     ) {
       setError(noticeErrorMessage("INVALID_ATTACHMENT"));
       return;
@@ -597,7 +603,9 @@ export function CaptureForm({
         reader.readAsDataURL(file);
       });
       if (file.type === "application/pdf") await countPdfPages(dataUrl);
-      setAttachment({ name: file.name, dataUrl });
+      setAttachment(
+        isImage ? await fitPhoto({ name: file.name, dataUrl }) : { name: file.name, dataUrl },
+      );
     } catch {
       setError(noticeErrorMessage("INVALID_ATTACHMENT"));
     } finally {
@@ -641,7 +649,7 @@ export function CaptureForm({
     } catch (error) {
       setError(
         error instanceof Error && error.message === "PHOTOS_TOO_LARGE"
-          ? "As fotos juntas passam de 5 MB. Envie menos páginas ou uma foto de cada vez."
+          ? `As fotos juntas passam de ${NOTICE_ATTACHMENT_MAX_LABEL}. Envie menos páginas ou uma foto de cada vez.`
           : noticeErrorMessage("INVALID_ATTACHMENT"),
       );
     } finally {

@@ -1,5 +1,7 @@
 # Operação do portal da suíte Edi
 
+> **Desde dezembro de 2026 este app roda na Vercel**, e o projeto do Railway foi desligado. Onde roda cada peça, crons, migração no build e cotas do plano gratuito: [`docs/infra-vercel.md`](../../docs/infra-vercel.md). As instruções de Railway abaixo ficam como histórico; a venda está pausada (`SALES_PAUSED`).
+
 Portal publicado: `https://edi.informach.com.br`, no projeto Railway existente. Em 17/10/2026, a revisão comercial `d201d6f` passou `/api/health` e `/api/ready`, com as migrations `0069` a `0071` aplicadas pelo migrator compartilhado. O único OTP autorizado teve entrega confirmada. A tag `edi-v0.1.0` aprovou os seis instaladores, mas falhou na confirmação do rascunho GitHub vazio. A `edi-v0.1.1` (`9f9326d`) foi publicada às 19:59 UTC, e os seis instaladores conferem com o manifesto assinado. Às 20:09 UTC a cobrança foi ligada (`EDI_BILLING_ENABLED=true`) e o `cron-edi-reconcile` ganhou a imagem, rodando a cada cinco minutos. O [registro operacional](../../docs/propostas/edi-suite-2026-10-16/producao-operacao.md) distingue recursos configurados de verificações concluídas.
 
 ## Serviço Railway

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Staff } from "@/lib/access";
 import { daysAgo, formatBRL, formatNumber, formatPercent, formatUSD } from "@/lib/format";
-import { RAILWAY_PROJECT_URL, sentryIssues, stripeDashboard } from "@/lib/links";
+import { sentryIssues, stripeDashboard, VERCEL_TEAM_URL } from "@/lib/links";
 import { PRODUCTS, SERVICES, type ServiceKey } from "@/lib/products";
 import { probeAll, readStoredStatus } from "@/lib/services";
 import {
@@ -134,7 +134,7 @@ export async function getProductView(
       note: "O site não usa cookies de acompanhamento, então não há visitas para contar. Termos e Privacidade de todos os produtos moram nele.",
       links: [
         { label: "Abrir o site", href: SERVICES.site.defaultOrigin },
-        { label: "Railway", href: RAILWAY_PROJECT_URL },
+        { label: "Vercel", href: VERCEL_TEAM_URL },
       ],
     };
   }
@@ -159,7 +159,7 @@ export async function getProductView(
       credits: [],
       ai: "O Recreio não usa IA.",
       note: "Acesso por concessão da equipe. Mundos, apelidos, convites e fotografias dos jogos não aparecem no Bastidores.",
-      links: [{ label: "Railway", href: RAILWAY_PROJECT_URL }],
+      links: [{ label: "Vercel", href: VERCEL_TEAM_URL }],
     };
   }
 
@@ -232,7 +232,7 @@ export async function getProductView(
     links.push({ label: "Assinaturas no Stripe", href: stripeDashboard("/subscriptions") });
   const sentry = sentryIssues(product);
   if (sentry) links.push({ label: "Erros no Sentry", href: sentry });
-  links.push({ label: "Railway", href: RAILWAY_PROJECT_URL });
+  links.push({ label: "Vercel", href: VERCEL_TEAM_URL });
 
   const runs = ai.runs.find((row) => row.app === product);
   const tasks = ai.tasks.filter((row) => row.app === product);

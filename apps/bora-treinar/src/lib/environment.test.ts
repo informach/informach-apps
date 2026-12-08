@@ -70,7 +70,7 @@ describe("deployment environment", () => {
     expect(() =>
       validateEnvironment({
         ...base,
-        RAILWAY_ENVIRONMENT_ID: "production",
+        VERCEL: "1",
         COMPASSO_ISOLATED_DATABASE: "1",
       }),
     ).toThrow();

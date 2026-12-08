@@ -1,4 +1,5 @@
 import { EDI_TOOL_COUNT_WORD } from "@informach/config/edi-tools";
+import { SALES_PAUSED, SALES_PAUSED_LABEL } from "@informach/config/sales";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { ProductMark } from "@/components/marketing/product-mark";
@@ -69,12 +70,19 @@ export function StartChooser() {
           title="Seu filho aprende programação criando os próprios jogos."
           body={`Comunidade dos Criadores, de ${SISTEMA_ZERO.ages}. Aulas com explicação e prática juntas, o Estúdio para programar em blocos e uma turma para mostrar o que criou.`}
           price={
-            <>
-              <strong>{SISTEMA_ZERO.monthly} por mês</strong> ou {SISTEMA_ZERO.annual} por ano ·
-              sete dias para conhecer com reembolso integral
-            </>
+            SALES_PAUSED ? (
+              <strong>{SALES_PAUSED_LABEL}</strong>
+            ) : (
+              <>
+                <strong>{SISTEMA_ZERO.monthly} por mês</strong> ou {SISTEMA_ZERO.annual} por ano ·
+                sete dias para conhecer com reembolso integral
+              </>
+            )
           }
-          cta={{ label: "Conhecer o Sistema Zero", href: SISTEMA_ZERO.communityOffer }}
+          cta={{
+            label: "Conhecer o Sistema Zero",
+            href: SALES_PAUSED ? SISTEMA_ZERO.url : SISTEMA_ZERO.communityOffer,
+          }}
           ctaClassName="bg-sz-blue text-white"
           visual={
             <Image

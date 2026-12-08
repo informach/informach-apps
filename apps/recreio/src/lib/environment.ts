@@ -1,5 +1,6 @@
 import { createPrivateKey, createPublicKey } from "node:crypto";
 import { getConfiguredProducts, isStripePriceIdConfigured } from "@informach/config";
+import { isHostedDeployment } from "@informach/config/deployment";
 import { z } from "zod";
 import {
   envioComercialDisponivel,
@@ -241,7 +242,7 @@ export function validateEnvironment(input: NodeJS.ProcessEnv): Environment {
   const appUrl = new URL(value.NEXT_PUBLIC_APP_URL);
   const local = LOCAIS.includes(appUrl.hostname);
   const producao = Boolean(
-    input.RAILWAY_ENVIRONMENT_ID || (value.NODE_ENV === "production" && !local),
+    isHostedDeployment(input) || (value.NODE_ENV === "production" && !local),
   );
   if (producao) {
     if (input.RECREIO_ISOLATED_TEST === "1")

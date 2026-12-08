@@ -1,5 +1,9 @@
 # Recreio e Morada: operação do alfa fechado
 
+> **Desde dezembro de 2026 este app roda na Vercel**, e o projeto do Railway foi desligado. Onde roda cada peça, crons, migração no build e cotas do plano gratuito: [`docs/infra-vercel.md`](../../docs/infra-vercel.md). As instruções de Railway abaixo ficam como histórico; a venda está pausada (`SALES_PAUSED`).
+
+> O servidor do Morada ficou **desligado** na mudança (WebSocket e disco próprio não cabem na Vercel), assim como a homologação, o backup operacional e a custódia do Recreio. O portal roda na Vercel com acesso fechado.
+
 **16/11 — SDK de progresso implantado:** fonte `6b51dd13`, portal `188855a8`,
 Morada recompilado `1720ebec` sem mudança Mundo V2/protocolo 1. Migração 0167,
 168 recibos e hash conferidos, prontidão 200 nos dois serviços. Seis gates,

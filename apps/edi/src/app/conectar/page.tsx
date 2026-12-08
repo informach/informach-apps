@@ -5,7 +5,7 @@ import { SiteFooter } from "../../components/site/footer";
 import { AccountHeader, MarketingHeader } from "../../components/site/headers";
 import { getAccount } from "../../features/account/service";
 import { DeviceApproval } from "../../features/auth/device-approval";
-import { billingConfigured } from "../../features/billing/catalog";
+import { salesOpen } from "../../features/billing/catalog";
 import { getAuth } from "../../lib/auth";
 import { DEVICE_LIMIT } from "../../lib/desktop-limits";
 import { getEnv } from "../../lib/env";
@@ -19,7 +19,7 @@ export default async function ConnectPage() {
   if (!user)
     return (
       <>
-        <MarketingHeader billingOpen={billingConfigured(getEnv())} />
+        <MarketingHeader billingOpen={salesOpen(getEnv())} />
         <main id="conteudo" className="container section">
           <div className="narrow">
             <span className="eyebrow">Conectar computador</span>

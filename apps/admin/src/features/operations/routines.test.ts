@@ -104,7 +104,7 @@ describe("situação das rotinas", () => {
     for (const item of prepared) {
       expect(routineState(item, null, now)).toBe("paused");
       expect(routineState(item, run(0, { ok: false }), now)).toBe("failed");
-      expect(routineState(item, run(20), now)).toBe("late");
+      expect(routineState(item, run(151), now)).toBe("late");
     }
   });
 
@@ -130,13 +130,11 @@ describe("situação das rotinas", () => {
     expect(
       active.find((row) => row.app === "recreio" && row.job === "manutencao")?.pausedNote,
     ).toBeTruthy();
-    const backup = active.find((row) => row.app === "recreio" && row.job === "backup");
-    expect(backup).toMatchObject({
-      intervalMinutes: 360,
-      lateAfterMinutes: 420,
-      maxRuntimeMinutes: 15,
-    });
-    expect(backup?.pausedNote).toBeUndefined();
+    // O backup do Recreio era um serviço do Railway; a cópia diária do banco inteiro
+    // passou para o GitHub Actions e não grava em `ops.job_runs`.
+    expect(active.some((row) => row.app === "recreio" && row.job === "backup")).toBe(false);
+    // Nada mais roda em menos de uma hora: o banco do plano gratuito precisa dormir.
+    expect(Math.min(...active.map((row) => row.intervalMinutes))).toBe(60);
     expect(active.find((row) => row.app === "conta")?.pausedNote).toBeUndefined();
     expect(routinesForDeployment(false)).toBe(ROUTINES);
   });

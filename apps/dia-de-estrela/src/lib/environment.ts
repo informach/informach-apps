@@ -1,3 +1,4 @@
+import { isHostedDeployment } from "@informach/config/deployment";
 import { z } from "zod";
 
 // Dia de Estrela never sold a plan of its own: access comes only from the
@@ -36,7 +37,7 @@ export function validateEnvironment(input: NodeJS.ProcessEnv) {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(appUrl.hostname);
   if (!!value.VAPID_PUBLIC_KEY !== !!value.VAPID_PRIVATE_KEY)
     throw new Error("Push requires both VAPID keys or neither.");
-  if (input.RAILWAY_ENVIRONMENT_ID || (value.NODE_ENV === "production" && !local)) {
+  if (isHostedDeployment(input) || (value.NODE_ENV === "production" && !local)) {
     if (input.COMPASSO_ISOLATED_DATABASE === "1")
       throw new Error("Isolated tests cannot run on a deployed service.");
     if (

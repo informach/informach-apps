@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { SiteFooter } from "@/components/site/footer";
 import { AccountHeader, MarketingHeader } from "@/components/site/headers";
 import { FileIcon } from "@/components/site/icons";
-import { billingConfigured } from "@/features/billing/catalog";
+import { salesOpen } from "@/features/billing/catalog";
 import { HubDownload, ToolDownloads, WindowsWarning } from "@/features/releases/downloads";
 import { getAuth } from "@/lib/auth";
 import { OFFLINE_HOURS } from "@/lib/desktop-limits";
@@ -24,7 +24,7 @@ export default async function DownloadsPage() {
       {user ? (
         <AccountHeader name={user.name} current="downloads" />
       ) : (
-        <MarketingHeader current="downloads" billingOpen={billingConfigured(getEnv())} />
+        <MarketingHeader current="downloads" billingOpen={salesOpen(getEnv())} />
       )}
       <main id="conteudo">
         <section className="container download-hero" aria-labelledby="titulo">

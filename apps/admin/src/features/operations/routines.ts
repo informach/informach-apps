@@ -1,8 +1,9 @@
 /**
- * As rotinas agendadas que o Bastidores acompanha, com a frequência dos crons
- * declarados em `.railway/railway.ts`. `app` e `job` são os mesmos gravados em
+ * As rotinas agendadas que o Bastidores acompanha, com a frequência do Worker
+ * `infrastructure/cloudflare/informach-cron` (o mesmo minuto de cada hora, para
+ * o banco acordar uma vez só). `app` e `job` são os mesmos gravados em
  * `ops.job_runs` por `recordJobRun` (o job é o segmento da rota
- * `/api/jobs/<job>`). Mudou um cron no Railway? Atualize aqui também.
+ * `/api/jobs/<job>`). Mudou o Worker? Atualize aqui também.
  */
 import { getCollectionApps } from "@informach/config/collections";
 
@@ -31,20 +32,20 @@ const PER_APP: Array<Omit<RoutineDefinition, "app">> = [
   {
     job: "billing-release-reservations",
     label: "Liberar reservas de crédito presas",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
   },
   {
     job: "email-retry",
     label: "Reenviar e-mails que falharam",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
   },
   {
     job: "email-recover-stale",
     label: "Recuperar envios de e-mail travados",
-    intervalMinutes: 30,
-    schedule: "a cada 30 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
   },
   {
     job: "billing-dunning",
@@ -77,8 +78,8 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: app.slug,
     job: "account-departure",
     label: "Conferir e executar etapas de encerramento",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
     maxRuntimeMinutes: 6,
     pausedNote: "Aguardando implantação do Compasso",
   })),
@@ -86,8 +87,8 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "conta",
     job: "account-maintenance",
     label: "Concluir encerramentos e limpar consultas vencidas",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
     maxRuntimeMinutes: 6,
     pausedNote: "Aguardando implantação do Compasso",
   },
@@ -95,26 +96,17 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "conta",
     job: "billing",
     label: "Conciliar pagamentos e créditos do Compasso",
-    intervalMinutes: 1,
-    schedule: "a cada minuto",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
     maxRuntimeMinutes: 6,
     pausedNote: "Aguardando implantação do Compasso",
   },
   {
     app: "recreio",
-    job: "backup",
-    label: "Guardar e conferir a cópia cifrada do Recreio",
-    intervalMinutes: 6 * 60,
-    schedule: "01:14, 07:14, 13:14 e 19:14 UTC",
-    lateAfterMinutes: 7 * 60,
-    maxRuntimeMinutes: 15,
-  },
-  {
-    app: "recreio",
     job: "manutencao",
     label: "Manutenção dos mundos e sessões do Recreio",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
     pausedNote: "Aguardando o deploy fechado do Recreio",
   },
   ...PER_APP.map((routine) => ({ ...routine, app: "cozya" })),
@@ -122,8 +114,8 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "cozya",
     job: "cozya-retention",
     label: "Retenção e conciliação do Cozya",
-    intervalMinutes: 60,
-    schedule: "de hora em hora",
+    intervalMinutes: DAY,
+    schedule: "todo dia, 01:00",
   },
   {
     app: "cozya",
@@ -137,22 +129,22 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     job: "email-suppression-sync",
     label: "Sincronizar a lista de bloqueio do SendGrid",
     intervalMinutes: DAY,
-    schedule: "todo dia, 02:00",
+    schedule: "todo dia, 01:00",
   },
   ...PER_APP.map((routine) => ({ ...routine, app: "agenda-da-turma" })),
   {
     app: "agenda-da-turma",
     job: "agenda-routine",
     label: "Rotina e lembretes da Agenda",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
   },
   {
     app: "missao-saber",
     job: "billing",
     label: "Manutenção da cobrança da Missão Saber",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
   },
   {
     app: "missao-saber",
@@ -169,8 +161,8 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "bora-treinar",
     job: "billing",
     label: "Manutenção da cobrança do Bora Treinar",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
   },
   {
     app: "bora-treinar",
@@ -179,21 +171,21 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     intervalMinutes: 60,
     schedule: "de hora em hora",
   },
-  // Dia de Estrela: `cron-dia-de-estrela-alertas`. O app não tem cobrança própria.
+  // Dia de Estrela: o app não tem cobrança própria.
   {
     app: "dia-de-estrela",
     job: "alertas",
     label: "Alertas aos pais e limpeza do Dia de Estrela",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
     pausedNote: "Aguardando implantação do Compasso",
   },
   {
     app: "edi",
     job: "reconcile",
     label: "Conciliação da Suíte Edi",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
     // Ligada desde 17/10/2026, 20:09 UTC, com a cobrança: sem execução registrada
     // é "nunca rodou", e vira alerta como as outras.
   },
@@ -201,8 +193,8 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "admin",
     job: "admin-watch",
     label: "Vigia dos serviços e avisos",
-    intervalMinutes: 5,
-    schedule: "a cada 5 minutos",
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
   },
   {
     app: "admin",

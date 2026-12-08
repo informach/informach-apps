@@ -1,4 +1,5 @@
 import path from "node:path";
+import { deploymentCommit, deploymentEnvironment } from "@informach/config/deployment";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
@@ -9,7 +10,7 @@ if (process.env.NODE_ENV === "production" && !process.env.NEXT_SERVER_ACTIONS_EN
   throw new Error("NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is required for production builds");
 const config: NextConfig = {
   output: "standalone",
-  deploymentId: process.env.NEXT_DEPLOYMENT_ID ?? process.env.RAILWAY_GIT_COMMIT_SHA,
+  deploymentId: process.env.NEXT_DEPLOYMENT_ID ?? deploymentCommit() ?? undefined,
   distDir:
     process.env.RECREIO_ISOLATED_TEST === "1"
       ? isolatedSuffix
@@ -33,15 +34,11 @@ const config: NextConfig = {
     "@informach/recreio",
     "@informach/ui",
   ],
-  // O Railway expõe ambiente e commit também no build; o cliente do Sentry os
-  // recebe daqui, sem variável NEXT_PUBLIC_* criada à mão.
+  // A plataforma expõe ambiente e commit também no build; o cliente do Sentry
+  // os recebe daqui, sem variável NEXT_PUBLIC_* criada à mão.
   env: {
-    NEXT_PUBLIC_RAILWAY_ENVIRONMENT_NAME:
-      process.env.NEXT_PUBLIC_RAILWAY_ENVIRONMENT_NAME ??
-      process.env.RAILWAY_ENVIRONMENT_NAME ??
-      "",
-    NEXT_PUBLIC_RAILWAY_GIT_COMMIT_SHA:
-      process.env.NEXT_PUBLIC_RAILWAY_GIT_COMMIT_SHA ?? process.env.RAILWAY_GIT_COMMIT_SHA ?? "",
+    NEXT_PUBLIC_DEPLOYMENT_ENVIRONMENT: deploymentEnvironment(),
+    NEXT_PUBLIC_DEPLOYMENT_COMMIT: deploymentCommit() ?? "",
     // Gravado no build: sem `RECREIO_JOGO_DE_TESTE=1`, os carregadores dos
     // clientes (`features/jogar/carregadores.ts`) nem empacotam o jogo de teste.
     RECREIO_CLIENTE_DE_TESTE: process.env.RECREIO_JOGO_DE_TESTE === "1" ? "1" : "",

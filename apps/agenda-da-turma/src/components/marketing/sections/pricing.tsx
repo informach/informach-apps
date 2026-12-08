@@ -1,5 +1,6 @@
 "use client";
 
+import { SALES_PAUSED, SALES_PAUSED_LABEL, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { useHydrated } from "@informach/ui/hooks/use-hydrated";
 import { cn } from "@informach/ui/lib/utils";
 import { Minus } from "lucide-react";
@@ -59,7 +60,7 @@ export function Pricing() {
             Experimente o Compasso por {TRIAL_DAYS} dias, sem cartão.
           </h2>
         </div>
-        <fieldset className="flex gap-1 rounded-[14px] bg-card p-1">
+        <fieldset hidden={SALES_PAUSED} className="flex gap-1 rounded-[14px] bg-card p-1">
           <legend className="sr-only">Ciclo de cobrança</legend>
           {(["monthly", "annual"] as const).map((option) => (
             <button
@@ -99,23 +100,37 @@ export function Pricing() {
                 separados.
               </p>
             </div>
-            <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-2.5">
-              <p className="flex flex-wrap items-baseline gap-2">
-                <span className="text-[52px] font-extrabold leading-tight tracking-[-0.04em]">
-                  {price.price}
-                </span>
-                <span className="text-lg text-muted-foreground">{price.periodWords}</span>
-              </p>
-              <p className="-mt-2 text-[15px] text-foreground/80">{price.landingNote}</p>
-            </div>
-            <Features items={COMPASSO_FEATURES} />
-            <SalesCta placement="pricing" cycle={cycle} className="mt-auto" />
-            <p className="text-sm leading-normal text-muted-foreground">
-              Cancele quando quiser. O que já está na Agenda continua lá para consultar.
-              {SMALLEST_PACK_PRICE
-                ? ` Recargas de créditos sem vencimento a partir de ${SMALLEST_PACK_PRICE}.`
-                : ""}
-            </p>
+            {SALES_PAUSED ? (
+              <>
+                <p className="text-[40px] font-extrabold leading-tight tracking-[-0.03em]">
+                  {SALES_PAUSED_LABEL}
+                </p>
+                <Features items={COMPASSO_FEATURES} />
+                <p className="mt-auto text-[15px] leading-normal text-foreground/80">
+                  {SALES_PAUSED_TEXT}
+                </p>
+              </>
+            ) : (
+              <>
+                <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-2.5">
+                  <p className="flex flex-wrap items-baseline gap-2">
+                    <span className="text-[52px] font-extrabold leading-tight tracking-[-0.04em]">
+                      {price.price}
+                    </span>
+                    <span className="text-lg text-muted-foreground">{price.periodWords}</span>
+                  </p>
+                  <p className="-mt-2 text-[15px] text-foreground/80">{price.landingNote}</p>
+                </div>
+                <Features items={COMPASSO_FEATURES} />
+                <SalesCta placement="pricing" cycle={cycle} className="mt-auto" />
+                <p className="text-sm leading-normal text-muted-foreground">
+                  Cancele quando quiser. O que já está na Agenda continua lá para consultar.
+                  {SMALLEST_PACK_PRICE
+                    ? ` Recargas de créditos sem vencimento a partir de ${SMALLEST_PACK_PRICE}.`
+                    : ""}
+                </p>
+              </>
+            )}
           </article>
         </div>
       </div>

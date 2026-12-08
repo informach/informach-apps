@@ -1,6 +1,7 @@
+import { deploymentCommit } from "@informach/config/deployment";
 export function GET() {
   return Response.json(
-    { ok: true, app: "conta", commit: process.env.RAILWAY_GIT_COMMIT_SHA ?? null },
+    { ok: true, app: "conta", commit: deploymentCommit() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

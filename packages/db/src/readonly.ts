@@ -16,12 +16,17 @@ export type ReadOnlyDatabaseOptions = {
  * `default_transaction_read_only`. Serve a painéis que só leem (o Bastidores),
  * para que um engano de código não vire `UPDATE` em produção. Escritas legítimas
  * passam pelo cliente normal (`db`) e pelas funções dos pacotes.
+ *
+ * Os parâmetros vão na abertura da conexão, que o pooler em modo transação
+ * (PgBouncer do Neon) recusa: aponte esta URL para o endpoint direto, sem
+ * `-pooler` (`DATABASE_URL_UNPOOLED` da integração da Vercel).
  */
 export function createReadOnlyDatabase(databaseUrl: string, options: ReadOnlyDatabaseOptions = {}) {
   const client = postgres(databaseUrl, {
     max: options.max ?? 5,
     prepare: false,
     connect_timeout: 10,
+    ...(process.env.VERCEL ? { idle_timeout: 20 } : {}),
     connection: {
       default_transaction_read_only: true,
       statement_timeout: options.statementTimeoutMs ?? 15_000,

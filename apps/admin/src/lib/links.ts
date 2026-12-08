@@ -23,8 +23,8 @@ export const stripeLinks = {
   payment: (providerPaymentId: string) => stripeDashboard(`/payments/${providerPaymentId}`),
 };
 
-export const RAILWAY_PROJECT_URL =
-  "https://railway.com/project/f4da4285-5b98-48b5-b03e-5be02f4e7c56?environmentId=174b2cb0-e1cd-410c-8764-d913e3af18d3";
+/** Painel da equipe na Vercel, onde ficam os projetos de cada app desde dezembro de 2026. */
+export const VERCEL_TEAM_URL = "https://vercel.com/helena-oliveiras-projects";
 
 /** Página de erros de um projeto do Sentry, quando a organização está configurada. */
 export function sentryIssues(project: string): string | null {

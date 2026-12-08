@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["gru1"],
+  "installCommand": "pnpm install --frozen-lockfile --filter @informach/dia-de-estrela...",
+  "buildCommand": "node ../../scripts/vercel/build.mjs dia-de-estrela",
+  "ignoreCommand": "node ../../scripts/vercel/ignore-build.mjs"
+}

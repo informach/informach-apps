@@ -1,3 +1,4 @@
+import { SALES_PAUSED } from "@informach/config/sales";
 import { Button } from "@informach/ui/components/button";
 import { ModeToggle } from "@informach/ui/components/mode-toggle";
 import Link from "next/link";
@@ -52,7 +53,7 @@ export async function AppHeader() {
                 {trialLabel}
               </span>
             )
-          ) : ended ? (
+          ) : ended && !SALES_PAUSED ? (
             <Button asChild size="sm">
               <Link href="/upgrade">Assinar</Link>
             </Button>

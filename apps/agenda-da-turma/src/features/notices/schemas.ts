@@ -4,6 +4,7 @@ import {
   type ActivityType,
   activityTypeSchema,
 } from "@/features/unified-activities/activity-types";
+import { NOTICE_ATTACHMENT_MAX_DATA_URL_CHARS } from "./limits";
 
 export const NOTICE_SOURCES = ["teams", "batista", "notebook", "whatsapp", "other"] as const;
 /**
@@ -81,7 +82,7 @@ export const parseNoticeSchema = z
         name: z.string().trim().min(1).max(180),
         dataUrl: z
           .string()
-          .max(7_100_000)
+          .max(NOTICE_ATTACHMENT_MAX_DATA_URL_CHARS)
           .regex(/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,[A-Za-z0-9+/]+={0,2}$/),
         pages: z.array(z.number().int().min(1).max(500)).min(1).max(3).optional(),
       })

@@ -1,0 +1,67 @@
+# Infraestrutura na Vercel
+
+Desde dezembro de 2026 os apps web do monorepo rodam na Vercel, no plano Hobby (gratuito), e o projeto `informach-apps` do Railway foi desligado. Este documento é a fonte do "onde roda o quê". O passo a passo antigo do Railway continua em [`deploy-runbook.md`](deploy-runbook.md) só como histórico.
+
+## Por que, e o limite que isso impõe
+
+No Railway cada serviço ficava ligado 24 horas e cobrava pela memória parada: cerca de 40 serviços para dois usuários, mais de US$ 30 por mês. Na Vercel o app só gasta quando alguém usa.
+
+**O plano Hobby só admite uso pessoal e não comercial.** Por isso a venda está pausada em todos os produtos: `SALES_PAUSED` em [`packages/config/src/sales.ts`](../packages/config/src/sales.ts). Retomar a venda é uma decisão da titular que vem junto com a troca para o plano Pro da Vercel (US$ 20 por mês). Os dois andam juntos: venda aberta no Hobby descumpre os termos.
+
+## O que roda onde
+
+| Peça | Onde | Observação |
+|---|---|---|
+| 10 apps Next (`admin`, `agenda-da-turma`, `cozya`, `missao-saber`, `bora-treinar`, `dia-de-estrela`, `conta`, `edi`, `recreio`, `informach-site`) | Um projeto Vercel por app, equipe `helena-oliveiras-projects`, Root Directory `apps/<app>`, Node 24, funções em `gru1` (São Paulo) | Configuração em `apps/<app>/vercel.json`. O projeto do site é o antigo `informach-site`, reaproveitado |
+| Postgres 18 | Neon (Marketplace da Vercel, plano Free), recurso `informach-apps`, região `aws-sa-east-1` | `DATABASE_URL` é o pooler (PgBouncer em modo transação); `DATABASE_URL_UNPOOLED` é o endpoint direto |
+| Redis | Upstash (Marketplace, plano Free), recurso `informach-apps-redis`, `gru1` | `REDIS_URL` (`rediss://`), o mesmo ioredis de antes |
+| Crons | Worker Cloudflare `informach-cron` ([`infrastructure/cloudflare/informach-cron`](../infrastructure/cloudflare/informach-cron)) | Uma passada por hora; ver abaixo |
+| Migrações | Dentro do build de produção de cada app ([`scripts/vercel/build.mjs`](../scripts/vercel/build.mjs)) | Ver abaixo |
+| Domínios | Cloudflare só no DNS (nuvem cinza), CNAME para a Vercel | O proxy laranja não pode voltar: quebra o IP do visitante nos limites de tentativa (`packages/auth/src/client-ip.ts`) |
+| Servidor do Morada | **Desligado** | WebSocket e disco próprio não cabem na Vercel. Código no repositório; religar exige um lugar com processo contínuo |
+
+## Cotas do plano gratuito que guiam tudo
+
+- **Vercel Hobby:** função de até 300 s, corpo de requisição de até 4,5 MB, 4 horas de CPU ativa e 1 milhão de invocações por mês, cron no máximo diário. **Passar da cota pausa a conta inteira por 30 dias.**
+- **Neon Free:** 100 CU-hora por mês e 1 GB por projeto. O banco dorme depois de 5 minutos sem uso. Passar da cota suspende o banco até o mês seguinte.
+- **Upstash Free:** 500 mil comandos por mês e 256 MB.
+
+Consequências no código:
+
+- **Nada pode chamar o banco a cada 5 minutos.** Os crons rodam de hora em hora, todos no mesmo minuto. A sonda agendada do Recreio (GitHub Actions) e o agendamento do Worker `informach-recreio-monitor` foram desligados.
+- **Conexões curtas:** na Vercel o pool do Postgres é pequeno e fecha conexões ociosas em 20 s (`packages/db/src/client.ts`). O Bastidores lê pelo endpoint direto (`READONLY_DATABASE_URL`), porque o pooler recusa os parâmetros de abertura da conexão só de leitura.
+- **Tempo real com teto:** os fluxos SSE do Dia de Estrela (`/api/eventos`) e do pareamento do Bora Treinar fecham sozinhos em 280 s, e o navegador reconecta.
+- **Corpo de até 4,5 MB:** anexo de recado da Agenda até 3 MB (`apps/agenda-da-turma/src/features/notices/limits.ts`, foto maior é reduzida no aparelho); áudio e foto do Cozya com teto de 4 MB.
+
+## Deploy e migração
+
+1. Push na `main`. Cada projeto Vercel recebe o push pelo GitHub.
+2. `ignoreCommand` ([`scripts/vercel/ignore-build.mjs`](../scripts/vercel/ignore-build.mjs)) pula tudo que não é `main` (não há prévia) e, na `main`, pula o app que a mudança não alcança (`turbo-ignore`).
+3. `buildCommand` ([`scripts/vercel/build.mjs`](../scripts/vercel/build.mjs)): em produção, aplica as migrações pela URL direta (`pnpm --filter @informach/db db:migrate`), confere o OAuth do desktop no Edi (`setup:oauth`) e só então compila.
+4. O deploy só entra no ar quando o build termina. No Hobby os builds da equipe rodam um de cada vez.
+
+Isso substitui o portão `/api/ready` do Railway: lá o app novo não recebia tráfego enquanto o banco estivesse atrás; aqui a migração acontece antes da compilação. `/api/ready` e `/api/health` continuam existindo para diagnóstico. `/api/health` mostra o commit (`VERCEL_GIT_COMMIT_SHA`, via `@informach/config/deployment`).
+
+Uma migração que falha derruba o build, e o deploy anterior continua no ar. Uma migração aplicada com build que falhou depois deixa o app antigo diante do banco novo, o mesmo caso que o Railway já aceitava: a pergunta é "o banco está atrás?", nunca "é diferente?".
+
+## Crons
+
+O Worker `informach-cron` faz `POST /api/jobs/<job>` em cada app com `Authorization: Bearer <CRON_SECRET da app>`, como os antigos serviços de cron do Railway. O plano está em [`src/plano.mjs`](../infrastructure/cloudflare/informach-cron/src/plano.mjs):
+
+- **De hora em hora:** e-mails (reenvio e recuperação), encerramentos de conta dos cinco apps, cobrança e manutenção da Conta, vigia do Bastidores, rotina da Agenda (com o cursor dos lotes), alertas do Dia de Estrela, lembretes do Bora Treinar, conciliação do Edi e manutenção do Recreio.
+- **Diário, 04:00 UTC:** limpeza de autenticação, bloqueios do SendGrid e retenção do Cozya.
+- **Segunda e terça:** resumo da equipe (11:00 UTC) e resumo das famílias da Missão Saber (12:00 UTC).
+
+Um lembrete pode chegar até uma hora depois do horário marcado. As cadências esperadas pelo Bastidores estão em `apps/admin/src/features/operations/routines.ts`; mudou o Worker, mude lá.
+
+Segredos do Worker: `CRON_SECRET_<APP>` (o mesmo `CRON_SECRET` do projeto Vercel da app) e `CRON_SENTRY_DSN`. Testes: `node --test infrastructure/cloudflare/informach-cron/worker.test.mjs`. Publicar: `npx wrangler deploy --config infrastructure/cloudflare/informach-cron/wrangler.jsonc`.
+
+## Variáveis
+
+Cada projeto tem as próprias variáveis de produção. As que vieram do Railway foram copiadas por [`scripts/vercel/migrar-env.mjs`](../scripts/vercel/migrar-env.mjs), que lista o que foi e o que ficou sem mostrar valores. Banco e Redis vêm das integrações. Para mudar uma variável: painel do projeto ou `vercel env add <NOME> production` dentro de uma pasta ligada ao projeto (`vercel link --project <app>`).
+
+## Retomar a venda
+
+1. Trocar a equipe da Vercel para o plano Pro.
+2. Pôr `SALES_PAUSED = false` em `packages/config/src/sales.ts`.
+3. Conferir se os crons precisam voltar a rodar a cada 5 minutos (no Pro, o próprio cron da Vercel roda a cada minuto) e se o Neon continua no Free.

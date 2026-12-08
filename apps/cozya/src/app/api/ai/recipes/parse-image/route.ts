@@ -9,9 +9,9 @@ import { contentLengthExceeds, RequestTooLargeError, readLimitedJson } from "@/l
 
 export const runtime = "nodejs";
 
-// Base64 inflates ~33%; 5 MB raw ≈ 7 MB string + the data URL prefix. We give
-// ourselves a small margin (8 MB) so a legitimate 5 MB JPEG doesn't get cut.
-const MAX_DATA_URL_CHARS = 8_000_000;
+// Uma função na Vercel aceita até 4,5 MB de corpo. A foto já chega reduzida
+// (lado maior de 1280 px), bem abaixo disso; o teto só barra o anormal.
+const MAX_DATA_URL_CHARS = 4_000_000;
 const MAX_IMAGE_REQUEST_BYTES = MAX_DATA_URL_CHARS + 1024;
 
 const requestSchema = z.object({

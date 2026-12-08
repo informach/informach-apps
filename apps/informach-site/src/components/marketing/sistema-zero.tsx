@@ -1,3 +1,4 @@
+import { SALES_PAUSED, SALES_PAUSED_LABEL, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import Image from "next/image";
 import { SISTEMA_ZERO } from "@/lib/products";
 
@@ -178,30 +179,54 @@ export function SistemaZero() {
             <p className="font-rounded text-[26px] font-black leading-tight md:text-4xl">
               Comunidade dos Criadores
             </p>
-            <p className="text-[17px] text-[#D5DEF5]">
-              <strong className="text-white">{SISTEMA_ZERO.monthly} por mês</strong> ou{" "}
-              <strong className="text-white">{SISTEMA_ZERO.annual} por ano</strong> (
-              {SISTEMA_ZERO.annualPerMonth} por mês). Até dois perfis de criança. Sete dias para
-              conhecer, com reembolso integral.
-            </p>
-            <p className="text-sm text-[#C3CFEC]">
-              Para usar no computador, com mouse e teclado. Quer começar menor? O Desafio do
-              Primeiro Jogo tem pagamento único e 30 dias de acesso.
-            </p>
+            {SALES_PAUSED ? (
+              <>
+                <p className="text-[17px] text-[#D5DEF5]">
+                  <strong className="text-white">{SALES_PAUSED_LABEL}</strong>. {SALES_PAUSED_TEXT}
+                </p>
+                <p className="text-sm text-[#C3CFEC]">
+                  Para usar no computador, com mouse e teclado. Até dois perfis de criança.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-[17px] text-[#D5DEF5]">
+                  <strong className="text-white">{SISTEMA_ZERO.monthly} por mês</strong> ou{" "}
+                  <strong className="text-white">{SISTEMA_ZERO.annual} por ano</strong> (
+                  {SISTEMA_ZERO.annualPerMonth} por mês). Até dois perfis de criança. Sete dias para
+                  conhecer, com reembolso integral.
+                </p>
+                <p className="text-sm text-[#C3CFEC]">
+                  Para usar no computador, com mouse e teclado. Quer começar menor? O Desafio do
+                  Primeiro Jogo tem pagamento único e 30 dias de acesso.
+                </p>
+              </>
+            )}
           </div>
           <div className="grid flex-[0_1_300px] gap-2.5">
-            <a
-              href={SISTEMA_ZERO.communityOffer}
-              className="flex min-h-[54px] items-center justify-center rounded-full bg-[#0062D6] px-[22px] font-extrabold text-white no-underline ring-1 ring-white/30"
-            >
-              Entrar na Comunidade
-            </a>
-            <a
-              href={SISTEMA_ZERO.challengeOffer}
-              className="flex min-h-[54px] items-center justify-center rounded-full border-2 border-white/40 px-[22px] font-bold text-white no-underline"
-            >
-              Começar pelo Desafio
-            </a>
+            {SALES_PAUSED ? (
+              <a
+                href={SISTEMA_ZERO.url}
+                className="flex min-h-[54px] items-center justify-center rounded-full bg-[#0062D6] px-[22px] font-extrabold text-white no-underline ring-1 ring-white/30"
+              >
+                Conhecer o Sistema Zero
+              </a>
+            ) : (
+              <>
+                <a
+                  href={SISTEMA_ZERO.communityOffer}
+                  className="flex min-h-[54px] items-center justify-center rounded-full bg-[#0062D6] px-[22px] font-extrabold text-white no-underline ring-1 ring-white/30"
+                >
+                  Entrar na Comunidade
+                </a>
+                <a
+                  href={SISTEMA_ZERO.challengeOffer}
+                  className="flex min-h-[54px] items-center justify-center rounded-full border-2 border-white/40 px-[22px] font-bold text-white no-underline"
+                >
+                  Começar pelo Desafio
+                </a>
+              </>
+            )}
           </div>
         </div>
       </div>

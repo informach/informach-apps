@@ -10,6 +10,7 @@ import type { activeLegacyCoordination } from "@informach/billing/legacy-coordin
 import type { activeLegacyFutureIntent } from "@informach/billing/legacy-future-contract";
 import { APPS, findApp, PRODUCTS } from "@informach/config";
 import { COMPASSO_POLICY } from "@informach/config/collections";
+import { SALES_PAUSED, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import type { billingAvailability } from "./availability";
 import { CoordinationForm } from "./coordination-form";
 import { BillingForm } from "./form";
@@ -28,6 +29,7 @@ export type BillingPanelData = {
   futureContract: Awaited<ReturnType<typeof activeLegacyFutureIntent>>;
   coordination: Awaited<ReturnType<typeof activeLegacyCoordination>>;
   enabled: boolean;
+  migrationsEnabled: boolean;
   operations: ReturnType<typeof billingAvailability>;
 };
 const money = (cents: number) =>
@@ -68,6 +70,7 @@ export function SubscriptionOffer({
   enabled: boolean;
   initialCycle?: "monthly" | "annual";
 }) {
+  if (SALES_PAUSED) return <p className="small-note">{SALES_PAUSED_TEXT}</p>;
   return (
     <details className="subscribe-choice" open={initialCycle !== undefined}>
       <summary>Assinar o Compasso</summary>
@@ -163,7 +166,7 @@ export function BillingPanel({
                   groupId={group.id}
                   groupName={group.name}
                   subscriptionId={contract.id}
-                  enabled={data.enabled}
+                  enabled={data.migrationsEnabled}
                 />
               )}
             </article>
@@ -171,7 +174,7 @@ export function BillingPanel({
           {data.legacyContracts.hasMore && (
             <p>Há outros contratos antigos; consulte a equipe para concluir a conferência.</p>
           )}
-          {!data.enabled && (
+          {!data.migrationsEnabled && (
             <p className="small-note">
               A migração será disponibilizada após a preparação da cobrança.
             </p>
@@ -223,14 +226,14 @@ export function BillingPanel({
                   sourceName={findApp(wallet.sourceApp)?.name ?? wallet.sourceApp}
                   groupId={group.id}
                   groupName={group.name}
-                  enabled={data.enabled}
+                  enabled={data.migrationsEnabled}
                 />
               ) : (
                 <p>Escolha uma família na sua conta para conferir a transferência.</p>
               )}
             </article>
           ))}
-          {!data.enabled && (
+          {!data.migrationsEnabled && (
             <p className="small-note">
               A transferência será disponibilizada depois da preparação dos contratos e saldos
               anteriores.
@@ -321,7 +324,8 @@ export function BillingPanel({
                       />
                     </div>
                   ))}
-                {sub.status === "active" &&
+                {!SALES_PAUSED &&
+                  sub.status === "active" &&
                   !sub.cancelAtPeriodEnd &&
                   memberGroup &&
                   !selected.account.closedAt &&
@@ -436,7 +440,7 @@ export function BillingPanel({
           </details>
         </section>
       )}
-      {sales && (
+      {sales && !SALES_PAUSED && (
         <section aria-label="Comprar créditos" className="credit-shop">
           <div className="section-heading">
             <div>

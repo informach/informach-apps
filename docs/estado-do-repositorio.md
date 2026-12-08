@@ -4,6 +4,18 @@ Atualizado em 21/11/2026. Índice de continuidade; regras permanentes no
 [AGENTS.md](../AGENTS.md). Resultados e configuração ficam nos registros
 específicos. Conservar as frentes concorrentes ao atualizar este índice.
 
+## Saída do Railway para a Vercel (08/12/2026)
+
+Os apps web saem do Railway (mais de US$ 30 por mês para dois usuários) para a
+Vercel Hobby, com Neon, Upstash e o Worker `informach-cron`. Venda pausada em
+todos os produtos (`SALES_PAUSED`), porque o Hobby é só para uso não comercial;
+Morada desligado. Mapa, cotas e deploy em [infra-vercel.md](infra-vercel.md).
+Estado: projetos, banco (ensaio restaurado e conferido), Redis e variáveis
+prontos na Vercel; código na branch `feat/vercel-migracao`. Faltam o merge, a
+virada de DNS com o dump final, o Worker de crons, o backup no R2 e, depois de
+7 dias estável, apagar o projeto do Railway (só com confirmação da titular).
+O projeto `sistema-zero` do Railway não faz parte desta frente.
+
 ## Recreio — fechamento independente da plataforma
 
 Escopo autorizado: concluir F0–F11 usando o Morada atual como referência,

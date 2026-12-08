@@ -1,6 +1,7 @@
 import { webSsoEnvironment } from "@informach/auth/web-sso-contract";
 import { COMPASSO_POLICY } from "@informach/config/collections";
 import { getAppUrl } from "@informach/config/domains";
+import { SALES_PAUSED, SALES_PAUSED_LABEL, SALES_PAUSED_TEXT } from "@informach/config/sales";
 import { Camera, Dumbbell, Smartphone, Tv, Users } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
@@ -105,22 +106,33 @@ export default async function Landing() {
           </div>
           <div className="card plan">
             <span className="muted">Compasso · todos os apps web do pacote</span>
-            <p className="num plan-price">
-              {reais(COMPASSO_POLICY.monthlyAmountCents)}
-              <small>/mês</small>
-            </p>
-            <p className="muted">
-              ou {reais(COMPASSO_POLICY.annualAmountCents)} por ano. Até{" "}
-              {COMPASSO_POLICY.capacity.adults} adultos e {COMPASSO_POLICY.capacity.dependents}{" "}
-              dependentes.
-            </p>
+            {SALES_PAUSED ? (
+              <>
+                <p className="num plan-price">{SALES_PAUSED_LABEL}</p>
+                <p className="muted">{SALES_PAUSED_TEXT}</p>
+              </>
+            ) : (
+              <>
+                <p className="num plan-price">
+                  {reais(COMPASSO_POLICY.monthlyAmountCents)}
+                  <small>/mês</small>
+                </p>
+                <p className="muted">
+                  ou {reais(COMPASSO_POLICY.annualAmountCents)} por ano. Até{" "}
+                  {COMPASSO_POLICY.capacity.adults} adultos e {COMPASSO_POLICY.capacity.dependents}{" "}
+                  dependentes.
+                </p>
+              </>
+            )}
             <p className="muted">
               Todos os treinos, câmera, níveis e histórico, junto dos outros aplicativos Compasso.
               Recreio, Morada e Suíte Edi são produtos separados.
             </p>
-            <a className="btn primary spaced" href={central}>
-              Conhecer o Compasso
-            </a>
+            {!SALES_PAUSED && (
+              <a className="btn primary spaced" href={central}>
+                Conhecer o Compasso
+              </a>
+            )}
           </div>
         </div>
 

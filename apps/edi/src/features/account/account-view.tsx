@@ -43,6 +43,7 @@ function useAction() {
 export function AccountView({
   account,
   billingReady,
+  salesOpen,
   pricing,
   initialPlan,
   checkout,
@@ -50,7 +51,10 @@ export function AccountView({
   offlineHours,
 }: {
   account: Account;
+  /** Portal e faturas de quem já assina. */
   billingReady: boolean;
+  /** Compra nova: assinar ou mudar de plano. Fechada enquanto a venda estiver pausada. */
+  salesOpen: boolean;
   pricing: Pricing;
   initialPlan: SuitePlan;
   checkout: "success" | "canceled" | null;
@@ -98,14 +102,14 @@ export function AccountView({
         </p>
       )}
 
-      {firstVisit && <Onboarding billingReady={billingReady} />}
+      {firstVisit && <Onboarding billingReady={salesOpen} />}
 
       <div className="account-grid">
         {subscription.kind === "none" ? (
           <PlanPicker
             pricing={pricing}
             initialPlan={initialPlan}
-            billingReady={billingReady}
+            billingReady={salesOpen}
             emailVerified={account.user.emailVerified}
             returning={subscription.returning}
             action={action}
@@ -117,6 +121,7 @@ export function AccountView({
             subscription={subscription}
             pricing={pricing}
             billingReady={billingReady}
+            salesOpen={salesOpen}
             hasBillingHistory={account.hasBillingHistory}
             action={action}
           />
@@ -367,12 +372,14 @@ function SubscriptionPanel({
   subscription,
   pricing,
   billingReady,
+  salesOpen,
   hasBillingHistory,
   action,
 }: {
   subscription: Exclude<Account["subscription"], { kind: "none" }>;
   pricing: Pricing;
   billingReady: boolean;
+  salesOpen: boolean;
   hasBillingHistory: boolean;
   action: Action;
 }) {
@@ -473,7 +480,7 @@ function SubscriptionPanel({
           <ExternalIcon size={16} />
         </button>
       </div>
-      {subscription.monthly && !subscription.ending && billingReady && (
+      {subscription.monthly && !subscription.ending && salesOpen && (
         <div className="upsell">
           <p>
             <strong>Passe para o anual e economize {pricing.annual.savings}.</strong> Você paga{" "}

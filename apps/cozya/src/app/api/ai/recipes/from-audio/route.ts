@@ -11,7 +11,8 @@ export async function POST(request: Request) {
   if (!guard.ok) return guard.response;
   let form: FormData;
   try {
-    form = await readLimitedFormData(request, 11 * 1024 * 1024);
+    // Abaixo dos 4,5 MB de corpo que uma função na Vercel aceita.
+    form = await readLimitedFormData(request, 4_400_000);
   } catch (error) {
     return error instanceof RequestTooLargeError
       ? aiErrorResponse(error)
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     (mode !== "recipe" && mode !== "research")
   )
     return Response.json({ code: "INVALID_AUDIO" }, { status: 400 });
-  if (audio.size > 10 * 1024 * 1024)
+  if (audio.size > 4 * 1024 * 1024)
     return Response.json({ code: "AUDIO_TOO_LARGE" }, { status: 413 });
   return runAiOperation(request, guard.actor, new Blob([mode, audio]), async () =>
     Response.json(

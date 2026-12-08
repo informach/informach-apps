@@ -55,6 +55,11 @@ export async function billingPanel(
     futureContract: future,
     coordination: coordinationRequest,
     enabled: operations.subscribe,
+    // Converter contratos e créditos anteriores não é venda nova: segue só a
+    // preparação da cobrança (`COMPASSO_BILLING_ENABLED`), mesmo com a venda
+    // pausada, como as ações de migração no servidor.
+    migrationsEnabled: billingAvailability(getEnv(), participation.state === "active", false)
+      .subscribe,
     operations,
   };
 }

@@ -16,7 +16,7 @@ const requiredEnv = {
 
 type EnvKey =
   | keyof typeof requiredEnv
-  | "RAILWAY_ENVIRONMENT_ID"
+  | "VERCEL"
   | "REDIS_URL"
   | "E2E_RELAX_AUTH_RATE_LIMITS"
   | "OPENROUTER_HTTP_REFERER"
@@ -121,13 +121,13 @@ it("supports optimized localhost builds with full Redis and CSP enforcement", as
   const { env } = await import("./env");
   expect(env.CSP_ENFORCE).toBe("1");
 });
-it("refuses localhost configuration on Railway", async () => {
+it("refuses localhost configuration on a hosted deployment", async () => {
   stubEnv({
     NODE_ENV: "production",
     REDIS_URL: "redis://localhost:6379",
-    RAILWAY_ENVIRONMENT_ID: "synthetic",
+    VERCEL: "1",
   });
-  await expect(import("./env")).rejects.toThrow("Railway deployment must use");
+  await expect(import("./env")).rejects.toThrow("hosted deployment must use");
 });
 it.each([
   "http://agenda-da-turma.informach.com.br",

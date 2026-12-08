@@ -4,7 +4,10 @@
   "compatibility_date": "2026-11-15",
   "workers_dev": false,
   "preview_urls": false,
-  "triggers": { "crons": ["*/5 * * * *"] },
+  // Sem agendamento desde 08/12/2026: o servidor do Morada ficou desligado com
+  // a saída do Railway, e bater no Recreio a cada 5 minutos manteria acordado o
+  // banco do plano gratuito do Neon. Religar junto com o Morada.
+  "triggers": { "crons": [] },
   "limits": { "cpu_ms": 10 },
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   "vars": { "MONITOR_PROVA_TRANSPORTE": "false", "RECREIO_MONITOR_BACKUP": "on" },
