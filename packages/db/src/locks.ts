@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { serverlessPoolOptions } from "./serverless";
 import { CONNECT_TIMEOUT_SECONDS } from "./timeouts";
 
 type LockGlobal = typeof globalThis & { __informachLockPg?: ReturnType<typeof postgres> };
@@ -27,6 +28,7 @@ async function withLocks<T>(
     prepare: false,
     connect_timeout: CONNECT_TIMEOUT_SECONDS,
     idle_timeout: 20,
+    ...serverlessPoolOptions(),
   });
   // Wrap the generic value because postgres.begin unwraps arrays in its return type.
   const result = await global.__informachLockPg.begin(async (tx) => {

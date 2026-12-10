@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
+import { serverlessPoolOptions } from "./serverless";
 import { CONNECT_TIMEOUT_SECONDS } from "./timeouts";
 
 export type ReadOnlyDatabaseOptions = {
@@ -27,7 +28,7 @@ export function createReadOnlyDatabase(databaseUrl: string, options: ReadOnlyDat
     max: options.max ?? 5,
     prepare: false,
     connect_timeout: CONNECT_TIMEOUT_SECONDS,
-    ...(process.env.VERCEL ? { idle_timeout: 20 } : {}),
+    ...serverlessPoolOptions(),
     connection: {
       default_transaction_read_only: true,
       statement_timeout: options.statementTimeoutMs ?? 15_000,

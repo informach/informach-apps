@@ -23,6 +23,7 @@
     "db:seed:reference": "tsx src/seeds/run-reference.ts"
   },
   "dependencies": {
+    "@vercel/functions": "^3.12.2",
     "drizzle-orm": "^0.45.4",
     "papaparse": "^5.7.0",
     "postgres": "^3.4.9"
