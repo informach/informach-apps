@@ -21,7 +21,9 @@ export default async function testarOrganizar(ctx) {
       const log = [];
       await w.loadURL(url);
       for (let i = 0; i < 40; i++) {
-        const s = await js("({ ponte: !!window.__gravacao, ocupado: window.__gravacao?.ocupado?.() ?? null })");
+        const s = await js(
+          "({ ponte: !!window.__gravacao, ocupado: window.__gravacao?.ocupado?.() ?? null })",
+        );
         if (s.ponte && s.ocupado === false) break;
         await wait(500);
       }
@@ -29,13 +31,20 @@ export default async function testarOrganizar(ctx) {
       const fotos = { antes: await foto() };
       let clicou = "sem botão";
       for (let i = 0; i < 60 && clicou !== "ok"; i++) {
-        clicou = await js(`(() => { const b = [...document.querySelectorAll("button")].find(x => /Expandir/.test(x.innerText)); if (!b) return "sem botão"; b.click(); return "ok"; })()`);
+        clicou = await js(
+          `(() => { const b = [...document.querySelectorAll("button")].find(x => /Expandir/.test(x.innerText)); if (!b) return "sem botão"; b.click(); return "ok"; })()`,
+        );
         if (clicou !== "ok") await wait(500);
       }
       log.push(["expandir", clicou]);
       await wait(espera);
       fotos.expandido = await foto();
-      log.push(["agir", await js(`window.__gravacao.agir("organizar blocos").then(r => JSON.stringify(r)).catch(e => "erro: " + e.message)`)]);
+      log.push([
+        "agir",
+        await js(
+          `window.__gravacao.agir("organizar blocos").then(r => JSON.stringify(r)).catch(e => "erro: " + e.message)`,
+        ),
+      ]);
       await wait(1500);
       fotos.depois = await foto();
       w.destroy();
@@ -43,6 +52,7 @@ export default async function testarOrganizar(ctx) {
     },
     { url, espera },
   );
-  for (const [k, b64] of Object.entries(r.fotos)) writeFileSync(`${saida}/organizar-${k}.png`, Buffer.from(b64, "base64"));
+  for (const [k, b64] of Object.entries(r.fotos))
+    writeFileSync(`${saida}/organizar-${k}.png`, Buffer.from(b64, "base64"));
   return r.log;
 }
