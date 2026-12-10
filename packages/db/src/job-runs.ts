@@ -59,6 +59,13 @@ async function startJobRun(meta: JobRunMeta): Promise<string | null> {
         job: meta.job,
         error: errorNameOf(error),
         code: (error as { code?: unknown }).code ?? null,
+        // O Drizzle embrulha o erro do driver: a causa traz o código do Postgres
+        // ou do socket (CONNECTION_CLOSED, ECONNRESET...).
+        cause:
+          (error as { cause?: unknown }).cause === undefined
+            ? null
+            : errorNameOf((error as { cause?: unknown }).cause),
+        causeCode: (error as { cause?: { code?: unknown } }).cause?.code ?? null,
       }),
     );
     return null;
