@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { CONNECT_TIMEOUT_SECONDS } from "./timeouts";
 
 type LockGlobal = typeof globalThis & { __informachLockPg?: ReturnType<typeof postgres> };
 export class DatabaseLockBusyError extends Error {
@@ -24,7 +25,7 @@ async function withLocks<T>(
   global.__informachLockPg ??= postgres(databaseUrl, {
     max: 2,
     prepare: false,
-    connect_timeout: 10,
+    connect_timeout: CONNECT_TIMEOUT_SECONDS,
     idle_timeout: 20,
   });
   // Wrap the generic value because postgres.begin unwraps arrays in its return type.

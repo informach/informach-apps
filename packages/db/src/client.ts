@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
+import { CONNECT_TIMEOUT_SECONDS } from "./timeouts";
 
 type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
 
@@ -26,7 +27,7 @@ function createDb(): DrizzleDb {
       // can be frozen between requests. Small pool and idle connections closed
       // quickly, so frozen instances do not pin connections nor keep the
       // database awake (the free plan bills compute hours).
-      ...(process.env.VERCEL ? { idle_timeout: 20, connect_timeout: 10 } : {}),
+      ...(process.env.VERCEL ? { idle_timeout: 20, connect_timeout: CONNECT_TIMEOUT_SECONDS } : {}),
     });
 
   if (process.env.NODE_ENV !== "production") {

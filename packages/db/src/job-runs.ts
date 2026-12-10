@@ -49,7 +49,18 @@ async function startJobRun(meta: JobRunMeta): Promise<string | null> {
       .values({ app: meta.app, job: meta.job })
       .returning({ id: jobRuns.id });
     return row?.id ?? null;
-  } catch {
+  } catch (error) {
+    // Sem o registro a rotina segue, mas a falha precisa aparecer no log da
+    // função: só o tipo e o código do erro, nunca a mensagem (pode trazer dados).
+    console.warn(
+      JSON.stringify({
+        event: "job_run.record_failed",
+        app: meta.app,
+        job: meta.job,
+        error: errorNameOf(error),
+        code: (error as { code?: unknown }).code ?? null,
+      }),
+    );
     return null;
   }
 }

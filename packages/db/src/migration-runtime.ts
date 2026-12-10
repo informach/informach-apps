@@ -1,10 +1,11 @@
 import postgres from "postgres";
+import { CONNECT_TIMEOUT_SECONDS } from "./timeouts";
 
 /** Só o migrator: os limites nascem com cada conexão, inclusive em reconexão. */
 export function createMigrationClient(databaseUrl: string) {
   return postgres(databaseUrl, {
     max: 1,
-    connect_timeout: 15,
+    connect_timeout: CONNECT_TIMEOUT_SECONDS,
     connection: {
       application_name: "informach-migrator",
       lock_timeout: 1_000,

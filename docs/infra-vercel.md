@@ -30,7 +30,7 @@ No Railway cada serviço ficava ligado 24 horas e cobrava pela memória parada: 
 Consequências no código:
 
 - **Nada pode chamar o banco a cada 5 minutos.** Os crons rodam de hora em hora, todos no mesmo minuto. A sonda agendada do Recreio (GitHub Actions) e o agendamento do Worker `informach-recreio-monitor` foram desligados.
-- **Conexões curtas:** na Vercel o pool do Postgres é pequeno e fecha conexões ociosas em 20 s (`packages/db/src/client.ts`). O Bastidores lê pelo endpoint direto (`READONLY_DATABASE_URL`), porque o pooler recusa os parâmetros de abertura da conexão só de leitura.
+- **Conexões curtas, espera longa:** na Vercel o pool do Postgres é pequeno e fecha conexões ociosas em 20 s (`packages/db/src/client.ts`), mas espera até 30 s para abrir uma conexão (`CONNECT_TIMEOUT_SECONDS` em `packages/db/src/timeouts.ts`): o Neon que acorda às vezes passa de 10 s. Com 10 s, horas inteiras de `ops.job_runs` ficavam sem registro enquanto as rotinas rodavam normalmente. Falha de registro agora aparece no log da função como `job_run.record_failed`. O Bastidores lê pelo endpoint direto (`READONLY_DATABASE_URL`), porque o pooler recusa os parâmetros de abertura da conexão só de leitura.
 - **Tempo real com teto:** os fluxos SSE do Dia de Estrela (`/api/eventos`) e do pareamento do Bora Treinar fecham sozinhos em 280 s, e o navegador reconecta.
 - **Corpo de até 4,5 MB:** anexo de recado da Agenda até 3 MB (`apps/agenda-da-turma/src/features/notices/limits.ts`, foto maior é reduzida no aparelho); áudio e foto do Cozya com teto de 4 MB.
 
