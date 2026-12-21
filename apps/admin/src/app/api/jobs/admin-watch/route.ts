@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * Vigia dos serviços (cron a cada 5 minutos). Responde só com contagens; 503
+ * Vigia dos serviços (cron a cada 6 horas). Responde só com contagens; 503
  * quando algum aviso não saiu e vai ser tentado de novo na próxima passada.
  */
 export async function POST(request: Request) {

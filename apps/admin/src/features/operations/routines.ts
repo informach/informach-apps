@@ -26,6 +26,12 @@ export type RoutineDefinition = {
 
 const DAY = 24 * 60;
 const WEEK = 7 * DAY;
+/**
+ * Passada de seis em seis horas do Worker (04, 10, 16 e 22 UTC). De hora em
+ * hora ficam só lembretes e alertas: cada app acordado gasta a cota de CPU
+ * ativa da Vercel Hobby, que estourou em 20/12/2026.
+ */
+const EVERY_SIX_HOURS = { intervalMinutes: 6 * 60, schedule: "a cada 6 horas" } as const;
 
 /** Rotinas que o mesmo cron chama em cada app de assinatura (`APP_DOMAINS`). */
 const PER_APP: Array<Omit<RoutineDefinition, "app">> = [
@@ -44,8 +50,7 @@ const PER_APP: Array<Omit<RoutineDefinition, "app">> = [
   {
     job: "email-recover-stale",
     label: "Recuperar envios de e-mail travados",
-    intervalMinutes: 60,
-    schedule: "de hora em hora",
+    ...EVERY_SIX_HOURS,
   },
   {
     job: "billing-dunning",
@@ -78,8 +83,7 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: app.slug,
     job: "account-departure",
     label: "Conferir e executar etapas de encerramento",
-    intervalMinutes: 60,
-    schedule: "de hora em hora",
+    ...EVERY_SIX_HOURS,
     maxRuntimeMinutes: 6,
     pausedNote: "Aguardando implantação do Compasso",
   })),
@@ -87,8 +91,7 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "conta",
     job: "account-maintenance",
     label: "Concluir encerramentos e limpar consultas vencidas",
-    intervalMinutes: 60,
-    schedule: "de hora em hora",
+    ...EVERY_SIX_HOURS,
     maxRuntimeMinutes: 6,
     pausedNote: "Aguardando implantação do Compasso",
   },
@@ -96,8 +99,7 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "conta",
     job: "billing",
     label: "Conciliar pagamentos e créditos do Compasso",
-    intervalMinutes: 60,
-    schedule: "de hora em hora",
+    ...EVERY_SIX_HOURS,
     maxRuntimeMinutes: 6,
     pausedNote: "Aguardando implantação do Compasso",
   },
@@ -105,11 +107,16 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "recreio",
     job: "manutencao",
     label: "Manutenção dos mundos e sessões do Recreio",
-    intervalMinutes: 60,
-    schedule: "de hora em hora",
+    ...EVERY_SIX_HOURS,
     pausedNote: "Aguardando o deploy fechado do Recreio",
   },
-  ...PER_APP.map((routine) => ({ ...routine, app: "cozya" })),
+  // O reenvio de e-mail do Cozya vai na passada de seis horas; o da Agenda segue
+  // de hora em hora, junto com a rotina dela, porque o app já está acordado.
+  ...PER_APP.map((routine) => ({
+    ...routine,
+    app: "cozya",
+    ...(routine.job === "email-retry" ? EVERY_SIX_HOURS : {}),
+  })),
   {
     app: "cozya",
     job: "cozya-retention",
@@ -184,8 +191,7 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "edi",
     job: "reconcile",
     label: "Conciliação da Suíte Edi",
-    intervalMinutes: 60,
-    schedule: "de hora em hora",
+    ...EVERY_SIX_HOURS,
     // Ligada desde 17/10/2026, 20:09 UTC, com a cobrança: sem execução registrada
     // é "nunca rodou", e vira alerta como as outras.
   },
@@ -193,8 +199,7 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: "admin",
     job: "admin-watch",
     label: "Vigia dos serviços e avisos",
-    intervalMinutes: 60,
-    schedule: "de hora em hora",
+    ...EVERY_SIX_HOURS,
   },
   {
     app: "admin",

@@ -29,7 +29,8 @@ export type ServiceCheck = {
 /** Acima disso a resposta conta como lenta. */
 export const SLOW_MS = 3000;
 const TIMEOUT_MS = 10_000;
-const CACHE_MS = 60_000;
+/** As telas reaproveitam a conferência por 5 minutos: cada conferência acorda todos os apps. */
+const CACHE_MS = 5 * 60_000;
 
 async function timedFetch(
   url: string,
@@ -118,7 +119,7 @@ const globalCache = globalThis as typeof globalThis & { __bastidoresProbe?: Cach
 
 /**
  * Confere todos os serviços em paralelo. As telas reaproveitam o resultado por
- * um minuto, para várias pessoas no painel não multiplicarem as chamadas.
+ * 5 minutos, para várias pessoas no painel não multiplicarem as chamadas.
  */
 export async function probeAll(options: { fresh?: boolean } = {}): Promise<ServiceCheck[]> {
   const cached = globalCache.__bastidoresProbe;

@@ -32,7 +32,7 @@ export default async function PainelPage() {
         </h1>
         <p className="m-0 text-ink-muted">
           {formatWeekday(overview.now)} · atualizado às {formatTime(overview.now)} · a página
-          confere os serviços a cada minuto
+          confere os serviços a cada 5 minutos
         </p>
       </header>
 

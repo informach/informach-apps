@@ -10,8 +10,11 @@ export const CODE_ATTEMPTS = 10;
 export const DEVICE_LIFETIME_MS = 30 * 24 * 60 * 60_000;
 /** Renovação no máximo uma vez por hora, para o sinal de vida não escrever a cada minuto. */
 export const DEVICE_RENEW_MS = 60 * 60_000;
-/** Aparelho que deu sinal nesse intervalo conta como ligado nos alertas aos pais. */
-export const DEVICE_ONLINE_MS = 10 * 60_000;
+/**
+ * Aparelho que deu sinal nesse intervalo conta como ligado nos alertas aos pais.
+ * O sinal sai a cada 10 minutos (`useSinalDeVida`); a folga cobre um sinal perdido.
+ */
+export const DEVICE_ONLINE_MS = 25 * 60_000;
 export const MAX_DEVICES = 10;
 
 export const deviceSchema = z.object({

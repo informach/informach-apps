@@ -25,8 +25,9 @@ export function useTelaAcesa(ativa: boolean) {
 }
 
 /**
- * Sinal de vida do aparelho a cada 4 minutos: diz aos pais que o tablet está
- * ligado e renova a conexão de 30 dias.
+ * Sinal de vida do aparelho a cada 10 minutos: diz aos pais que o tablet está
+ * ligado e renova a conexão de 30 dias. Cada sinal é uma chamada ao servidor,
+ * e o tablet fica aceso o dia inteiro; o intervalo cabe em `DEVICE_ONLINE_MS`.
  */
 export function useSinalDeVida() {
   useEffect(() => {
@@ -35,7 +36,7 @@ export function useSinalDeVida() {
         void fetch("/api/aparelho/sinal", { method: "POST" }).catch(() => undefined);
     };
     enviar();
-    const id = setInterval(enviar, 4 * 60_000);
+    const id = setInterval(enviar, 10 * 60_000);
     document.addEventListener("visibilitychange", enviar);
     return () => {
       clearInterval(id);
