@@ -95,7 +95,7 @@ export function ServicesSection({ view, now }: { view: OperationsView; now: Date
       </div>
       <Note>
         Situação e banco vêm da rota /api/ready de cada app; a versão vem de /api/health, que
-        responde mesmo quando o deploy vai mal. O "desde" vem da vigia, que confere a cada hora.{" "}
+        responde mesmo quando o deploy vai mal. O "desde" vem da vigia, que confere a cada 6 horas.{" "}
         <a
           href={VERCEL_TEAM_URL}
           target="_blank"

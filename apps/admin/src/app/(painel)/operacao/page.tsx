@@ -20,7 +20,7 @@ export default async function OperacaoPage() {
     <>
       <PageHeader
         title="Operação"
-        description="Serviços, rotinas, e-mails e IA. Os serviços são conferidos a cada minuto nesta tela e a cada 5 minutos pela vigia, que avisa por e-mail quando algo cai."
+        description="Serviços, rotinas, e-mails e IA. Os serviços são conferidos ao abrir esta tela, com no máximo 5 minutos de diferença, e a cada 6 horas pela vigia, que avisa por e-mail quando algo cai."
       />
       <ServicesSection view={view} now={now} />
       <RoutinesSection routines={view.routines} now={now} />

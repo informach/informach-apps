@@ -1,5 +1,5 @@
 /**
- * Máquina de estado da vigia. A cada 5 minutos ela confere os serviços e decide,
+ * Máquina de estado da vigia. A cada 6 horas ela confere os serviços e decide,
  * por serviço, o que gravar em `ops.service_status` e se manda aviso.
  *
  * - Queda só avisa na segunda verificação seguida fora do ar, para uma resposta

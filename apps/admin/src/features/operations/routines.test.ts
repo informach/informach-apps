@@ -104,8 +104,32 @@ describe("situação das rotinas", () => {
     for (const item of prepared) {
       expect(routineState(item, null, now)).toBe("paused");
       expect(routineState(item, run(0, { ok: false }), now)).toBe("failed");
-      expect(routineState(item, run(151), now)).toBe("late");
+      expect(routineState(item, run(lateAfterMinutes(item) + 1), now)).toBe("late");
     }
+  });
+
+  it("segue o Worker: de hora em hora só o urgente, o resto de seis em seis horas", () => {
+    const interval = (app: string, job: string) => routine(app, job).intervalMinutes;
+    const hourly: Array<[string, string]> = [
+      ["agenda-da-turma", "agenda-routine"],
+      ["agenda-da-turma", "email-retry"],
+      ["dia-de-estrela", "alertas"],
+      ["bora-treinar", "lembretes"],
+      ["cozya", "account-departure"],
+    ];
+    const everySixHours: Array<[string, string]> = [
+      ["cozya", "email-retry"],
+      ["cozya", "email-recover-stale"],
+      ["agenda-da-turma", "email-recover-stale"],
+      ["conta", "billing"],
+      ["conta", "account-maintenance"],
+      ["admin", "admin-watch"],
+      ["edi", "reconcile"],
+      ["recreio", "manutencao"],
+    ];
+    for (const [app, job] of hourly) expect(interval(app, job), `${app}/${job}`).toBe(60);
+    for (const [app, job] of everySixHours)
+      expect(interval(app, job), `${app}/${job}`).toBe(6 * 60);
   });
 
   it("mantém a manutenção do Recreio aguardando o deploy fechado", () => {

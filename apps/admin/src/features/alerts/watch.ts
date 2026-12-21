@@ -74,7 +74,7 @@ export type WatchResult = {
 };
 
 /**
- * Uma passada da vigia (cron a cada 5 minutos): confere todos os serviços sem
+ * Uma passada da vigia (cron a cada 6 horas): confere todos os serviços sem
  * cache, grava o estado e manda os avisos que a máquina de estado pedir. Um
  * aviso que não saiu fica pendente e é tentado de novo na próxima passada.
  */

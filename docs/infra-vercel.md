@@ -22,14 +22,15 @@ No Railway cada serviço ficava ligado 24 horas e cobrava pela memória parada: 
 
 ## Cotas do plano gratuito que guiam tudo
 
-- **Vercel Hobby:** função de até 300 s, corpo de requisição de até 4,5 MB, 4 horas de CPU ativa e 1 milhão de invocações por mês, cron no máximo diário. **Passar da cota pausa a conta inteira por 30 dias.**
+- **Vercel Hobby:** função de até 300 s, corpo de requisição de até 4,5 MB, 4 horas de CPU ativa e 1 milhão de invocações por mês, cron no máximo diário. **Passar da cota pausa a conta inteira por 30 dias.** Foi o que aconteceu em 20/12/2026, 00:21 UTC: 4,49 horas de CPU ativa em 12 dias, com o resto abaixo de 20% (invocações em 6%). A pausa só sai sozinha em 19/01/2027 ou com a troca para o Pro. Para ver o estado: `vercel billing usage` e o campo `softBlock` de `vercel api /v2/teams` (no Git Bash, com `MSYS_NO_PATHCONV=1`). O Hobby não separa o gasto por projeto na API.
 - **Vercel Hobby, deploys:** 100 por dia na equipe inteira, e cada projeto conta o seu. Com 10 projetos, um push que crie deploy em todos gasta 10. Por isso o `vercel.json` de cada app desliga o deploy automático de qualquer branch que não seja a `main` (`git.deploymentEnabled`: `"**": false`, `"main": true`): até um deploy que o `ignoreCommand` cancela conta no limite. Em 08/12/2026 os pushes da branch da migração esgotaram o limite, e o merge seguinte só chegou a um projeto.
 - **Neon Free:** 100 CU-hora por mês e 1 GB por projeto. O banco dorme depois de 5 minutos sem uso. Passar da cota suspende o banco até o mês seguinte.
 - **Upstash Free:** 500 mil comandos por mês e 256 MB.
 
 Consequências no código:
 
-- **Nada pode chamar o banco a cada 5 minutos.** Os crons rodam de hora em hora, todos no mesmo minuto. A sonda agendada do Recreio (GitHub Actions) e o agendamento do Worker `informach-recreio-monitor` foram desligados.
+- **Nada pode chamar o banco a cada 5 minutos.** Os crons rodam no mesmo minuto de cada hora.
+- **CPU ativa é o limite que aperta.** Cada app acordado do zero gasta CPU para subir, e cada `router.refresh()` renderiza a página no servidor. Por isso, depois da pausa de 20/12/2026: de hora em hora o Worker acorda cinco apps (eram nove), o resto roda de seis em seis horas; com o tempo real (SSE) de pé, o Dia de Estrela só se atualiza por relógio a cada 10 minutos na criança e 2 nos pais, e o sinal de vida do tablet é de 10 em 10 minutos; a tela inicial do Bastidores se atualiza a cada 5 minutos, e a conferência dos apps vale 5 minutos. A sonda agendada do Recreio (GitHub Actions) e o agendamento do Worker `informach-recreio-monitor` foram desligados.
 - **Conexões que não envelhecem:** na Vercel o pool do Postgres é pequeno, fecha conexões ociosas em 5 s e segura a função acordada até isso acontecer (`serverlessPoolOptions` em `packages/db/src/serverless.ts`, o mesmo mecanismo do `attachDatabasePool` da Vercel, que não reconhece o `postgres`). Sem isso, a instância congelada entre requisições acordava com uma conexão que o Neon já tinha derrubado, e a primeira consulta falhava: em 08 a 10/12, horas inteiras de `ops.job_runs` ficaram sem registro. A espera para abrir conexão é de 30 s (`CONNECT_TIMEOUT_SECONDS`), o tempo de o Neon acordar. Falha de registro aparece no log da função como `job_run.record_failed`, com a causa do driver.
 - **Tempo real com teto:** os fluxos SSE do Dia de Estrela (`/api/eventos`) e do pareamento do Bora Treinar fecham sozinhos em 280 s, e o navegador reconecta.
 - **Corpo de até 4,5 MB:** anexo de recado da Agenda até 3 MB (`apps/agenda-da-turma/src/features/notices/limits.ts`, foto maior é reduzida no aparelho); áudio e foto do Cozya com teto de 4 MB.
@@ -49,7 +50,8 @@ Uma migração que falha derruba o build, e o deploy anterior continua no ar. Um
 
 O Worker `informach-cron` faz `POST /api/jobs/<job>` em cada app com `Authorization: Bearer <CRON_SECRET da app>`, como os antigos serviços de cron do Railway. O plano está em [`src/plano.mjs`](../infrastructure/cloudflare/informach-cron/src/plano.mjs):
 
-- **De hora em hora:** e-mails (reenvio e recuperação), encerramentos de conta dos cinco apps, cobrança e manutenção da Conta, vigia do Bastidores, rotina da Agenda (com o cursor dos lotes), alertas do Dia de Estrela, lembretes do Bora Treinar, conciliação do Edi e manutenção do Recreio.
+- **De hora em hora:** rotina da Agenda (com o cursor dos lotes) e o reenvio de e-mail dela, alertas do Dia de Estrela, lembretes do Bora Treinar e os encerramentos de conta dos cinco apps (a avaliação que abre um encerramento vale 30 minutos e venceria numa passada de seis horas). Cinco apps por hora.
+- **De seis em seis horas (04, 10, 16 e 22 UTC):** reenvio de e-mail do Cozya e recuperação de envios travados dos dois apps, cobrança e manutenção da Conta, vigia do Bastidores, conciliação do Edi e manutenção do Recreio. Como a vigia só avisa na segunda conferência seguida fora do ar, uma queda pode levar até 12 horas para virar e-mail.
 - **Diário, 04:00 UTC:** limpeza de autenticação, bloqueios do SendGrid e retenção do Cozya.
 - **Segunda e terça:** resumo da equipe (11:00 UTC) e resumo das famílias da Missão Saber (12:00 UTC).
 
