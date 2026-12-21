@@ -83,7 +83,9 @@ export const ROUTINES: readonly RoutineDefinition[] = [
     app: app.slug,
     job: "account-departure",
     label: "Conferir e executar etapas de encerramento",
-    ...EVERY_SIX_HOURS,
+    // De hora em hora: a avaliação que abre o encerramento vale 30 minutos.
+    intervalMinutes: 60,
+    schedule: "de hora em hora",
     maxRuntimeMinutes: 6,
     pausedNote: "Aguardando implantação do Compasso",
   })),

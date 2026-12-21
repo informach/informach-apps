@@ -39,7 +39,7 @@ export default async function LayoutDosPais({ children }: { children: React.Reac
           {children}
         </main>
       </div>
-      <TempoReal intervaloMs={45_000} />
+      <TempoReal intervaloMs={45_000} intervaloConectadoMs={2 * 60_000} />
     </div>
   );
 }

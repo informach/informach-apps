@@ -18,12 +18,17 @@ test("toda hora só o urgente; de seis em seis às 04, 10, 16 e 22 UTC; diárias
     "agenda-da-turma/email-retry",
     "dia-de-estrela/alertas",
     "bora-treinar/lembretes",
+    "cozya/account-departure",
+    "agenda-da-turma/account-departure",
+    "missao-saber/account-departure",
+    "bora-treinar/account-departure",
+    "dia-de-estrela/account-departure",
   ]);
-  // A passada comum acorda só três apps: é o que guarda a cota de CPU da Vercel.
-  assert.equal(new Set(segunda09.map((r) => r.app)).size, 3);
+  // A passada comum acorda cinco apps (eram nove): é o que guarda a cota de CPU da Vercel.
+  assert.equal(new Set(segunda09.map((r) => r.app)).size, 5);
   assert.equal(segunda10.length, 17);
   assert.ok(nomes(segunda10).includes("admin/admin-watch"));
-  assert.ok(nomes(segunda04).includes("cozya/account-departure"));
+  assert.ok(nomes(segunda04).includes("conta/account-maintenance"));
   assert.ok(nomes(segunda04).includes("cozya/auth-cleanup"));
   assert.ok(!nomes(segunda10).includes("cozya/auth-cleanup"));
   assert.ok(nomes(segunda11).includes("admin/admin-weekly"));

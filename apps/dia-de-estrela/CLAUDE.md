@@ -49,7 +49,7 @@ Rotina visual da criança, projetada para crianças autistas e com TDAH e vendid
 
 ## Tempo real
 
-`features/tempo-real/bus.ts`: Redis pub/sub em produção, memória fora dela. A mensagem só diz o tipo de mudança; cada tela (`components/tempo-real.tsx`) faz `router.refresh()` e busca o que é dela com a própria autorização. O canal é o grupo canônico. Sessão/concessão é revalidada antes de cada sinal e ping; revogação fecha a conexão, e cada conexão dura no máximo cinco minutos. Sem SSE, as telas se atualizam sozinhas (a criança a cada 60 s, os pais a cada 45 s). Com o SSE de pé, só a cada 10 minutos (virada do dia e aviso perdido na reconexão): o tablet fica aceso o dia inteiro e cada atualização renderiza a página na Vercel, cuja cota de CPU do plano Hobby estourou em 20/12/2026.
+`features/tempo-real/bus.ts`: Redis pub/sub em produção, memória fora dela. A mensagem só diz o tipo de mudança; cada tela (`components/tempo-real.tsx`) faz `router.refresh()` e busca o que é dela com a própria autorização. O canal é o grupo canônico. Sessão/concessão é revalidada antes de cada sinal e ping; revogação fecha a conexão, e cada conexão dura no máximo cinco minutos. Sem SSE, as telas se atualizam sozinhas (a criança a cada 60 s, os pais a cada 45 s). Com o SSE de pé, só para o que muda com a hora (virada do dia, adiamento que vence, próxima tarefa): a criança a cada 10 minutos, os pais a cada 2 (`features/tempo-real/relogio.ts`, medido da última atualização). O tablet fica aceso o dia inteiro e cada atualização renderiza a página na Vercel, cuja cota de CPU do plano Hobby estourou em 20/12/2026. Um aviso que chega durante uma conferência de autorização espera a próxima conferência, nunca é descartado (`bus.test.ts`).
 
 ## Arquivos
 

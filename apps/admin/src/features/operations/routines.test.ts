@@ -115,12 +115,12 @@ describe("situação das rotinas", () => {
       ["agenda-da-turma", "email-retry"],
       ["dia-de-estrela", "alertas"],
       ["bora-treinar", "lembretes"],
+      ["cozya", "account-departure"],
     ];
     const everySixHours: Array<[string, string]> = [
       ["cozya", "email-retry"],
       ["cozya", "email-recover-stale"],
       ["agenda-da-turma", "email-recover-stale"],
-      ["cozya", "account-departure"],
       ["conta", "billing"],
       ["conta", "account-maintenance"],
       ["admin", "admin-watch"],

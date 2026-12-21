@@ -132,21 +132,31 @@ export function fluxoDaFamilia(
           /* Client already closed. */
         }
       };
-      const send = async (text: string) => {
-        // All signals cause a refresh; coalesce while authorization is in flight.
-        if (closed || checking) return;
+      // Sinais que chegam durante uma conferência esperam a próxima, em vez de
+      // sumir: com o SSE de pé, a tela só se atualiza sozinha a cada 10 minutos.
+      const pending = new Set<string>();
+      const flush = async () => {
+        if (closed || checking || !pending.size) return;
         checking = true;
+        const batch = [...pending];
+        pending.clear();
         try {
           if (!(await authorized())) {
             close();
             return;
           }
-          if (!closed) controller.enqueue(encoder.encode(text));
+          for (const text of batch) if (!closed) controller.enqueue(encoder.encode(text));
         } catch {
           close();
         } finally {
           checking = false;
         }
+        void flush();
+      };
+      const send = (text: string) => {
+        if (closed) return;
+        pending.add(text);
+        void flush();
       };
       sinal.addEventListener("abort", abort, { once: true });
       if (sinal.aborted) {
