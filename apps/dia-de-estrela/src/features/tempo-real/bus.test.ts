@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/env", () => ({ env: { NODE_ENV: "test" } }));
 vi.mock("@/lib/redis", () => ({ redis: undefined }));
@@ -19,7 +19,11 @@ async function ler(leitor: ReadableStreamDefaultReader<Uint8Array>, vezes: numbe
 }
 
 describe("fluxo de avisos da família", () => {
-  const controle = new AbortController();
+  // Um controle novo por teste: um sinal já cancelado fecharia o fluxo sem conferir nada.
+  let controle: AbortController;
+  beforeEach(() => {
+    controle = new AbortController();
+  });
   afterEach(() => controle.abort());
 
   it("entrega o aviso que chega durante uma conferência de autorização", async () => {
@@ -45,11 +49,13 @@ describe("fluxo de avisos da família", () => {
   });
 
   it("não entrega nada e fecha quando a autorização cai", async () => {
-    const resposta = fluxoDaFamilia(FAMILIA, controle.signal, async () => false);
+    const negar = vi.fn(async () => false);
+    const resposta = fluxoDaFamilia(FAMILIA, controle.signal, negar);
     const leitor = (resposta.body as ReadableStream<Uint8Array>).getReader();
     await avisarFamilia(FAMILIA, "rotina");
     const { done, value } = await leitor.read();
     expect(done).toBe(true);
     expect(value).toBeUndefined();
+    expect(negar).toHaveBeenCalled();
   });
 });
