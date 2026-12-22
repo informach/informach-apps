@@ -79,8 +79,12 @@ function instalarFala() {
 }
 
 function instalarTelaAcesa() {
+  // O player pede um bloqueio novo ao voltar para o app e só então solta o antigo: a tela só pode
+  // apagar quando não sobrar nenhum bloqueio ativo.
+  let ativos = 0;
   const wakeLock = {
     async request() {
+      ativos += 1;
       await KeepAwake.keepAwake();
       let solta = false;
       return {
@@ -90,8 +94,10 @@ function instalarTelaAcesa() {
         },
         onrelease: null,
         async release() {
+          if (solta) return;
           solta = true;
-          await KeepAwake.allowSleep();
+          ativos = Math.max(0, ativos - 1);
+          if (ativos === 0) await KeepAwake.allowSleep();
         },
         addEventListener: () => undefined,
         removeEventListener: () => undefined,

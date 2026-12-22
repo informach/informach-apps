@@ -22,7 +22,7 @@ O projeto `sistema-zero` do Railway não faz parte desta frente.
 Com a Vercel Hobby pausada por CPU, o Bora Treinar ganhou um APK para a família usar sem
 servidor: `apps/bora-treinar-celular` (Vite + Capacitor, SQLite no aparelho, sem login).
 Reaproveita o código do app web, inclusive os serviços de gravação; só repositórios, actions e
-planos têm substitutos locais. Estado: APK 0.1.0 gerado e conferido no emulador Android 15; falta
+planos têm substitutos locais. Estado: APK 0.1.1 gerado e conferido no emulador Android 15 (review completo feito, PR #46); falta
 a instalação nos celulares da casa e conferir a voz num aparelho real. Branch
 `feat/bora-treinar-celular`. Como gerar, instalar e o que ficou de fora:
 [README](../apps/bora-treinar-celular/README.md).

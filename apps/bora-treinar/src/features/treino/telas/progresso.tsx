@@ -97,6 +97,7 @@ export function ProgressScreen({
   semanas,
   seguidas,
   desafio,
+  seusDados,
 }: {
   profile: { id: string; name: string; color: string };
   sessions: Sessao[];
@@ -112,6 +113,11 @@ export function ProgressScreen({
   seguidas: number;
   /** cartão do desafio da semana (pessoal e, se houver, o da família) */
   desafio?: ReactNode;
+  /**
+   * O bloco "Seus dados" no fim. Padrão: a exportação da conta. O app do celular, que não tem
+   * servidor, troca pelo caminho do backup.
+   */
+  seusDados?: ReactNode;
 }) {
   const recs = records(sessions);
   const totalReps = sessions.reduce((t, s) => t + s.logs.reduce((u, l) => u + l.reps, 0), 0);
@@ -313,15 +319,19 @@ export function ProgressScreen({
           <div className="card empty">Nenhum treino ainda.</div>
         )}
 
-        <div className="section-title">
-          <h2>Seus dados</h2>
-          <span className="muted">ficam guardados na sua conta, em qualquer aparelho</span>
-        </div>
-        <div className="row">
-          <a className="btn" href="/api/conta/exportar">
-            <Download size={18} /> Exportar dados da família
-          </a>
-        </div>
+        {seusDados ?? (
+          <>
+            <div className="section-title">
+              <h2>Seus dados</h2>
+              <span className="muted">ficam guardados na sua conta, em qualquer aparelho</span>
+            </div>
+            <div className="row">
+              <a className="btn" href="/api/conta/exportar">
+                <Download size={18} /> Exportar dados da família
+              </a>
+            </div>
+          </>
+        )}
       </main>
     </div>
   );

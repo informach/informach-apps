@@ -56,6 +56,9 @@ direto. Chamar `executar` sem `tx` dentro de uma transação trava: passe o `tx`
   `navigator.wakeLock` por cima dos plugins, porque a WebView não tem.
 - A contagem pela voz depende do reconhecimento do navegador, que a WebView do Android não oferece;
   o player mostra a ajuda de "indisponível". Câmera e toque contam normalmente.
+- Sem fila offline: o banco é local, então uma recusa mostra o motivo e uma falha do SQLite deixa
+  "Tentar salvar novamente" com o treino na tela (`src/substitutos/features/sessoes/fila.ts`).
+- "Seus dados" no Progresso leva ao backup em Ajustes, no lugar da exportação da conta.
 - O botão Voltar do Android faz o mesmo que o Voltar do controle da TV (`src/nativo/voltar.ts`).
 - Backup em Ajustes: "Salvar backup" gera um JSON e abre a folha de compartilhar; "Juntar um
   backup" traz perfis e treinos de outro celular sem apagar nada (`src/backup.ts`).

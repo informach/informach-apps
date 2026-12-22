@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Download, Lock } from "lucide-react";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import { Avatar, fmtTime } from "@/components/avatar";
 import {
@@ -324,6 +324,19 @@ export function Progresso() {
           semanas={d.semanas.semanas}
           seguidas={d.semanas.seguidas}
           desafio={<CartaoDoDesafio dados={d.desafio} />}
+          seusDados={
+            <>
+              <div className="section-title">
+                <h2>Seus dados</h2>
+                <span className="muted">ficam só neste celular</span>
+              </div>
+              <div className="row">
+                <Link className="btn" href="/conta">
+                  <Download size={18} /> Fazer backup
+                </Link>
+              </div>
+            </>
+          }
         />
       )}
     </Tela>

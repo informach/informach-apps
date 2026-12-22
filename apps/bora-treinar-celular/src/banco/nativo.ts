@@ -9,11 +9,14 @@ import type { Motor } from "./motor";
 export async function motorNativo(): Promise<Motor> {
   const sqlite = new SQLiteConnection(CapacitorSQLite);
   const nome = "bora";
-  const existe = (await sqlite.isConnection(nome, false)).result;
+  // Depois de recarregar a WebView, o lado JS esquece a conexão que o lado nativo ainda guarda:
+  // a checagem alinha os dois antes de decidir entre criar e reaproveitar.
+  const consistente = (await sqlite.checkConnectionsConsistency()).result;
+  const existe = consistente && (await sqlite.isConnection(nome, false)).result;
   const db: SQLiteDBConnection = existe
     ? await sqlite.retrieveConnection(nome, false)
     : await sqlite.createConnection(nome, false, "no-encryption", 1, false);
-  await db.open();
+  if (!(await db.isDBOpen()).result) await db.open();
   return {
     async consultar(sql, params) {
       const r = await db.query(sql, params);

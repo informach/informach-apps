@@ -193,3 +193,13 @@ describe("backup", () => {
     await expect(juntarBackup("abc")).rejects.toThrow("não é um backup");
   });
 });
+
+describe("sem fila offline no aparelho", () => {
+  it("só o erro inesperado vai para a tentativa de novo, e nada fica guardado à parte", async () => {
+    const { GUARDAR_NA_FILA, guardarPendente } = await import(
+      "~/substitutos/features/sessoes/fila"
+    );
+    expect([...GUARDAR_NA_FILA]).toEqual(["UNEXPECTED"]);
+    await expect(guardarPendente(null, {} as never)).rejects.toThrow();
+  });
+});
