@@ -1,0 +1,35 @@
+name: Edi lesson desktop candidate
+on:
+  push:
+    branches: ["verify/edi-aulas-*"]
+permissions:
+  contents: read
+concurrency:
+  group: edi-lessons-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.15.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --workspace-concurrency=1 --filter @informach/edisvg --filter @informach/ediaula typecheck
+      - run: pnpm --workspace-concurrency=1 --filter @informach/edisvg --filter @informach/ediaula build
+      - run: pnpm --filter @informach/edisvg exec node --import tsx --test src/shared/production.test.ts src/shared/opacityScale.test.ts src/shared/lessonClips.test.ts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: edi-aulas-desktop-${{ github.sha }}
+          path: |
+            apps/edisvg/out
+            apps/ediaula/out
+            apps/ediaula/resources/native/ediaula-helper.exe
+          if-no-files-found: error
+          retention-days: 2
