@@ -1,5 +1,13 @@
 # Bora Treinar: guia do app
 
+## App do celular (22/12/2026)
+
+`apps/bora-treinar-celular` gera um APK que usa este código como fonte, sem copiar, com SQLite no
+aparelho. Repositórios, actions e a folha de planos daqui têm substitutos no mesmo caminho em
+`apps/bora-treinar-celular/src/substitutos`. Ao fazer uma tela importar outro módulo de servidor
+ou mudar a assinatura de um repositório usado pelos serviços, rode o build e os testes do app do
+celular e ajuste o substituto. Detalhes no README dele.
+
 ## Encerramento Compasso — adapter interno
 
 `features/account/closure-repository.ts` prepara e executa a limpeza sob operação congelada; a composição fixa `app:bora-treinar`. Preferências e treinos próprios são pessoais. Históricos de perfis usam a seleção de `@informach/family/closure`, nunca o criador histórico; desafios da casa só desaparecem em grupos exclusivos. A remoção nativa é compartilhada com a exclusão local, mantendo a pessoa canônica e a prova de teste gratuito. Retomada preserva os treinos; câmera depende da sessão web já revogada. Worker e confirmação na Conta estão conectados localmente, ainda sem implantação; evidências e pendências no registro Compasso.

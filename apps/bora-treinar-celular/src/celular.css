@@ -1,0 +1,35 @@
+/* Só o que o app do celular tem a mais que o web: a escolha de cor do perfil. */
+.cores {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.cores .row {
+  gap: 0.75rem;
+  justify-content: center;
+}
+.cor {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+}
+.cor[aria-pressed="true"] {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+}
+
+/*
+ * "Celular como câmera" (a TV mostra o treino) precisa do servidor de pareamento, que o app do
+ * celular não tem. A tela do treino é a do app web; aqui a opção do meio some e as outras duas
+ * ficam lado a lado.
+ */
+.mode-pick.three > :nth-child(2) {
+  display: none;
+}
+@media (min-width: 901px) {
+  .mode-pick.three {
+    grid-template-columns: 1fr 1fr;
+  }
+}

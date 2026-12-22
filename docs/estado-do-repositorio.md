@@ -17,6 +17,16 @@ rodando de hora em hora; backup diário no R2 testado com restauração. O proje
 buckets do Recreio e arte do Morada (registro em infra-vercel.md).
 O projeto `sistema-zero` do Railway não faz parte desta frente.
 
+## Bora Treinar no celular (22/12/2026)
+
+Com a Vercel Hobby pausada por CPU, o Bora Treinar ganhou um APK para a família usar sem
+servidor: `apps/bora-treinar-celular` (Vite + Capacitor, SQLite no aparelho, sem login).
+Reaproveita o código do app web, inclusive os serviços de gravação; só repositórios, actions e
+planos têm substitutos locais. Estado: APK 0.1.0 gerado e conferido no emulador Android 15; falta
+a instalação nos celulares da casa e conferir a voz num aparelho real. Branch
+`feat/bora-treinar-celular`. Como gerar, instalar e o que ficou de fora:
+[README](../apps/bora-treinar-celular/README.md).
+
 ## Recreio — fechamento independente da plataforma
 
 Escopo autorizado: concluir F0–F11 usando o Morada atual como referência,
