@@ -38,6 +38,8 @@
     "start:missao-saber": "pnpm --filter @informach/missao-saber start",
     "dev:bora-treinar": "pnpm --filter @informach/bora-treinar dev",
     "build:bora-treinar": "turbo build --filter=@informach/bora-treinar",
+    "dev:bora-treinar-celular": "pnpm --filter @informach/bora-treinar-celular dev",
+    "apk:bora-treinar": "pnpm --filter @informach/bora-treinar-celular apk",
     "start:bora-treinar": "pnpm --filter @informach/bora-treinar start",
     "playground:bora-treinar": "pnpm --filter @informach/bora-treinar playground",
     "dev:dia-de-estrela": "pnpm --filter @informach/dia-de-estrela dev",

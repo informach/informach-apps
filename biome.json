@@ -20,6 +20,7 @@
       "!apps/edipdf/src/renderer/public/ocr",
       "!apps/edicaptura/src/assets/ocr",
       "!apps/bora-treinar/public/mediapipe",
+      "!apps/bora-treinar-celular/android",
       "!apps/edisvg/audits/etapa-01/fixtures",
       "!**/__snapshots__",
       "!**/test-results",
