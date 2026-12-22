@@ -52,7 +52,11 @@ export function directLesson(
     // Preserve the original interpolation at every integer frame adjacent to the edit.
     const before = track.keys.filter((k) => k.frame < c.from).at(-1);
     const after = track.keys.find((k) => k.frame >= c.to);
-    const sample = (f: number) => (old ? evaluateTrack(old, f) : node.transform[property]);
+    const sample = (f: number) => {
+      const original = old ? evaluateTrack(old, f) : node.transform[property];
+      if (original === undefined) throw Error("Transformação ausente em " + name);
+      return original;
+    };
     if (c.from > 0) {
       if (!before) add(0, sample(0));
       else if (before.frame < c.from - 1) {
@@ -69,6 +73,9 @@ export function directLesson(
     if (!old) clip.tracks.push(track);
   }
   if (c.type === "lesson-shot") {
+    const camera = rows.find((r) => r.node.name === "Câmera")?.node;
+    if (!camera || camera.transform.px !== 960 || camera.transform.py !== 540)
+      throw Error("O plano precisa de uma câmera Full HD com pivô central.");
     const view = focusBox(c.box, c.zoom);
     if (view.captionOverlap)
       throw Error("O alvo invade as legendas. Reposicione ou reduza o alvo.");

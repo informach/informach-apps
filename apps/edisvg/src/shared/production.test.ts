@@ -65,6 +65,9 @@ test("v28 continues to open, v29 round-trips manual poses through a transaction"
     id: p === "Câmera" ? "node-camera" : "node-" + p,
     name: p,
     attrs: {},
+    ...(p === "Câmera"
+      ? { transform: { px: 960, py: 540, x: 0, y: 0, sx: 1, sy: 1, rotation: 0, opacity: 100 } }
+      : {}),
     children: [],
   }));
   const row = { start: 0, end: 1, text: "a" };

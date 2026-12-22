@@ -453,6 +453,9 @@ export function parseProject(input: unknown): Project {
         }
       }
     }
+  const narrated = artboards.flatMap((b) => (b.production ? [b.production.animationId] : []));
+  if (new Set(narrated).size !== narrated.length)
+    throw Error("Cada animação deve ter uma única narração.");
   // After layouts are parsed: a draw order cannot stack objects a layout places in slots.
   validateDrawOrders(motion.animations, artboards);
   const byAnimation: Record<Preset, number[]> = { Parado: [], Acenar: [], Pular: [] };
