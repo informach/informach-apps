@@ -36,6 +36,19 @@ export const productionSchema = z.strictObject({
   words: z.array(interval).min(1).max(7000),
   phones: z.array(interval).min(1).max(30000),
   targets: z.record(z.enum(mouths), id),
+  guests: z
+    .array(
+      z.strictObject({
+        actor: id,
+        targets: z.record(z.enum(mouths), id),
+        lines: z
+          .array(z.strictObject({ from: z.int().nonnegative(), to: z.int().positive() }))
+          .min(1)
+          .max(128),
+      }),
+    )
+    .max(12)
+    .optional(),
   overrides: z.array(z.strictObject(span)).max(2000),
 });
 export type Production = z.infer<typeof productionSchema>;
@@ -50,8 +63,18 @@ export function validateProduction(board: Artboard, animations: Motion["animatio
   if (!clip || Math.abs(clip.frames / clip.fps - p.duration) > 1 / clip.fps + 0.001)
     throw Error("Duração incompatível com a voz.");
   const nodes = new Set(flattenScene(board.scene).map(({ node }) => node.id));
-  const ids = Object.values(p.targets);
-  if (new Set(ids).size !== mouths.length || ids.some((n) => !nodes.has(n)))
+  const guests = p.guests ?? [];
+  const cast = [p.speaker, ...guests.map((v) => v.actor)];
+  if (new Set(cast).size !== cast.length) throw Error("Locutor repetido.");
+  const turns = guests.flatMap((v) => v.lines).sort((a, b) => a.from - b.from);
+  if (
+    turns.some(
+      (v, i) => v.from >= v.to || v.to > clip.frames + 1 || v.from < (turns[i - 1]?.to ?? 0),
+    )
+  )
+    throw Error("Falas simultâneas ou fora da aula.");
+  const ids = [p.targets, ...guests.map((v) => v.targets)].flatMap((v) => Object.values(v));
+  if (new Set(ids).size !== mouths.length * cast.length || ids.some((n) => !nodes.has(n)))
     throw Error("O rosto perdeu uma pose de boca.");
   for (const rows of [p.words, p.phones]) {
     let end = 0;
@@ -68,6 +91,38 @@ export function validateProduction(board: Artboard, animations: Motion["animatio
     last = edit.to;
   }
   return clip;
+}
+export function speakingTracks(p: Production, fps: number, frames: number) {
+  const changes = mouthChanges(p.phones, fps, frames, p.overrides);
+  if (!p.guests?.length) return poseTracks(p.targets, changes);
+  const turns = p.guests
+    .flatMap((g) => g.lines.map((v) => ({ ...v, actor: g.actor })))
+    .sort((a, b) => a.from - b.from);
+  const times = [
+    ...new Set([...changes.map((c) => c.frame), ...turns.flatMap((t) => [t.from, t.to])]),
+  ]
+    .filter((f) => f <= frames)
+    .sort((a, b) => a - b);
+  let c = 0,
+    t = 0;
+  const events = times.map((frame) => {
+    while (changes[c + 1] && changes[c + 1]!.frame <= frame) c++;
+    while (turns[t] && turns[t]!.to <= frame) t++;
+    const cur = turns[t];
+    return {
+      frame,
+      pose: changes[c]!.pose,
+      actor: cur && cur.from <= frame ? cur.actor : p.speaker,
+    };
+  });
+  return [{ actor: p.speaker, targets: p.targets }, ...p.guests].flatMap((g, i) => {
+    const tracks = poseTracks(
+      g.targets,
+      events.map((e) => ({ frame: e.frame, pose: e.actor === g.actor ? e.pose : "rest" })),
+    );
+    if (i) for (const track of tracks) for (const key of track.keys) key.id += "-g" + i;
+    return tracks;
+  });
 }
 export function editMouth(
   board: Artboard,
@@ -89,8 +144,8 @@ export function editMouth(
   );
   if (!reset) p.overrides.push({ from, to, pose });
   p.overrides.sort((a, b) => a.from - b.from);
-  const targets = new Set(Object.values(p.targets));
-  const tracks = poseTracks(p.targets, mouthChanges(p.phones, clip.fps, clip.frames, p.overrides));
+  const tracks = speakingTracks(p, clip.fps, clip.frames);
+  const targets = new Set(tracks.map((t) => t.targetId));
   clip.tracks = [
     ...clip.tracks.filter((t) => t.property !== "opacity" || !targets.has(t.targetId)),
     ...tracks,

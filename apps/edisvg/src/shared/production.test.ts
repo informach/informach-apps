@@ -130,6 +130,51 @@ test("v28 continues to open, v29 round-trips manual poses through a transaction"
   };
   assert.throws(() => parseProject({ ...raw, version: 28 }));
   const p = parseProject(raw);
+  const guest = {
+    actor: "aluna",
+    targets: Object.fromEntries(mouths.map((m) => [m, "node-guest-" + m])),
+    lines: [{ from: 8, to: 15 }],
+  };
+  const dialogue = parseProject({
+    ...raw,
+    artboards: [
+      {
+        ...raw.artboards[0],
+        production: { ...production, guests: [guest] },
+        scene: {
+          ...board.scene,
+          nodes: [
+            ...nodes,
+            ...mouths.map((m) => ({
+              id: "node-guest-" + m,
+              tag: "g",
+              name: "node-guest-" + m,
+              attrs: {},
+              children: [],
+            })),
+          ],
+        },
+      },
+    ],
+  });
+  const dialogId = crypto.randomUUID();
+  const adjusted = executeDocumentTransaction(
+    { project: dialogue, revision: 0, sessionId: dialogId },
+    {
+      projectId: dialogue.id,
+      sessionId: dialogId,
+      revision: 0,
+      artboardId: board.id,
+      commands: [{ type: "lesson-mouth", pose: "O", from: 9, to: 12 }],
+    },
+  );
+  const guestTracks = adjusted.project.motion.animations[0]!.tracks;
+  const opacity = (id: string, f: number) =>
+    evaluateTrack(guestTracks.find((t) => t.targetId === id)!, f);
+  assert.equal(opacity("node-guest-O", 10), 100);
+  assert.equal(opacity("node-rest", 10), 100);
+  assert.equal(opacity("node-guest-rest", 15), 100);
+  assert.equal(opacity("node-A", 15), 100);
   const sessionId = crypto.randomUUID();
   const result = executeDocumentTransaction(
     { project: p, revision: 0, sessionId },

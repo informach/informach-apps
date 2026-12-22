@@ -47,7 +47,10 @@ export function mountActing(
     const now = keys.filter((k) => k.frame <= start).at(-1)?.pose;
     const end = keys.find((k) => k.frame > start)?.frame ?? Math.round(p.duration * fps);
     const heading = document.createElement("h3");
-    heading.textContent = p.speaker + " · " + p.profile.band + " · quadro " + start + " · " + now;
+    const active =
+      p.guests?.find((g) => g.lines.some((v) => v.from <= start && start < v.to))?.actor ??
+      p.speaker;
+    heading.textContent = active + " · " + p.profile.band + " · quadro " + start + " · " + now;
     dlg.append(heading);
     const player = document.createElement("audio");
     const voice = narration(p.animationId);
@@ -96,7 +99,7 @@ export function mountActing(
       dlg.append(b);
     }
     const actor = document.createElement("input");
-    actor.value = p.speaker;
+    actor.value = active;
     actor.setAttribute("aria-label", "Personagem");
     const select = document.createElement("select");
     for (const g of gestures) select.add(new Option(g, g));
