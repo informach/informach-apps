@@ -1258,6 +1258,12 @@ Uma fala cortada da aula depois de achada fica de fora, com aviso. Precisa da tr
 
 ## Animações do EdiSVG (vínculo)
 
+Um pacote de autoria do Estúdio pode trazer a aula com um quadro provisório por cena, os
+originais .edisvg e uma faixa de áudio independente. Abra o ZIP pelo EdiAula para que ele
+restaure os vínculos na nova pasta. Use **Editar no EdiSVG** em cada cena, salve e espere a
+atualização do clipe. A exportação de vídeo recusa imagens provisórias vinculadas dentro do
+intervalo visível. Para passar a revisão adiante, empacote novamente com os originais presentes.
+
 Uma animação do EdiSVG é um clipe da aula, vinculado ao projeto dela como o Premiere vincula uma
 composição do After Effects. Ao salvar no EdiSVG, o clipe se atualiza sozinho. Cada aplicativo
 continua funcionando sozinho; o contrato entre eles está em `packages/edi-link`.

@@ -56,6 +56,24 @@ export function placeLinked(p: Project, asset: Asset, start: number, duration: n
   };
 }
 
+/** An editable package may arrive before the first render. Never bake its still into a movie. */
+export function pendingAnimation(
+  p: Project,
+  range?: { from: number; to: number },
+): Asset | undefined {
+  const visible = new Set(p.tracks.filter((t) => !t.hidden).map((t) => t.id));
+  const pending = new Map(
+    p.assets.filter((a) => a.link && a.kind === "image").map((a) => [a.id, a]),
+  );
+  for (const c of p.clips) {
+    if (!visible.has(c.trackId) || c.soundOnly || c.regionFx || c.zoomLayer) continue;
+    if (range && (c.start >= range.to || c.start + c.duration <= range.from)) continue;
+    const asset = pending.get(c.assetId);
+    if (asset) return asset;
+  }
+  return undefined;
+}
+
 /** The projects the lesson's linked media come from. */
 export const linkedProjects = (p: Pick<Project, "assets">): string[] => [
   ...new Set(p.assets.flatMap((a) => (a.link ? [a.link.project] : []))),

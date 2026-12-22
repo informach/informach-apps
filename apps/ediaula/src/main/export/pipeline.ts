@@ -13,6 +13,7 @@ import { fallbackEncoders, isEncoderFailure } from "../../shared/export/encoding
 import { exportProject, frameRate, frameTime, trackTimescale } from "../../shared/export/frames.ts";
 import { planSegments } from "../../shared/export/segments.ts";
 import type { MediaFacts, VideoPlan } from "../../shared/export/videoPlan.ts";
+import { pendingAnimation } from "../../shared/linkedMedia.ts";
 import { chaptersOf } from "../../shared/markers.ts";
 import { buildPlatformPackage } from "../../shared/platformPackage.ts";
 import { withRevealSprites } from "../../shared/reveal.ts";
@@ -146,6 +147,11 @@ export async function renderLesson(
   outputs: ExportOutputs,
   deps: ExportDeps,
 ): Promise<void> {
+  const pending = !spec.audioOnly && pendingAnimation(project, spec.range);
+  if (pending)
+    throw new Error(
+      `“${pending.name}” ainda mostra uma imagem provisória. Use Editar no EdiSVG, salve a cena e aguarde a atualização antes de exportar.`,
+    );
   // Stopped by the person (deps.signal) or by a failure, so nothing keeps running behind it.
   const stop = new AbortController();
   const signal = stop.signal;

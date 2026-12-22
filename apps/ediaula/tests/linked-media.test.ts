@@ -7,6 +7,7 @@ import {
   applyRender,
   linkedEntry,
   linkedProjects,
+  pendingAnimation,
   placeLinked,
   renderBehind,
 } from "../src/shared/linkedMedia.ts";
@@ -81,6 +82,21 @@ const placeholder = (extra: Partial<Asset> = {}): Asset =>
     link: { app: "edisvg", project: PROJECT, requestId: "pedido-0001" },
     ...extra,
   });
+test("a imagem provisória só impede exportar o intervalo em que apareceria", () => {
+  const p = placeLinked(lesson(), placeholder(), 10, 5);
+  assert.equal(pendingAnimation(p)?.id, "aanim");
+  assert.equal(pendingAnimation(p, { from: 0, to: 10 }), undefined);
+  assert.equal(pendingAnimation(p, { from: 15, to: 20 }), undefined);
+  assert.equal(pendingAnimation(p, { from: 13, to: 15 })?.id, "aanim");
+  const track = p.tracks.find((t) => t.name === ANIMATION_TRACK)!;
+  track.hidden = true;
+  assert.equal(pendingAnimation(p), undefined);
+  track.hidden = false;
+  const a = p.assets.find((item) => item.id === "aanim")!;
+  a.kind = "video";
+  assert.equal(pendingAnimation(p), undefined);
+});
+
 const entry = (
   hash: string,
   duration: number,

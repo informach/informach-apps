@@ -1,5 +1,7 @@
 # Estado do trabalho no repositório
 
+Em 22/12/2026, o [fluxo de autoria do EdiAula](../apps/ediaula/README.md#animações-do-edisvg-vínculo) passou a proteger a exportação de vídeo enquanto uma cena vinculada aguarda o primeiro render do EdiSVG.
+
 Atualizado em 21/11/2026. Índice de continuidade; regras permanentes no
 [AGENTS.md](../AGENTS.md). Resultados e configuração ficam nos registros
 específicos. Conservar as frentes concorrentes ao atualizar este índice.
