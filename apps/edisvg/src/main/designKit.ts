@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { basename } from "node:path";
 import {
   readZipEntry,
@@ -5,7 +6,9 @@ import {
   zipDirectory,
 } from "@informach/edi-desktop/zip-read";
 import { ASSET_BYTES } from "@informach/edi-motion/assets";
+import { z } from "zod";
 import type { DesignKit } from "../shared/designKit";
+import { productionSchema } from "../shared/production";
 import { SVG_BYTES } from "./boundedText";
 
 /**
@@ -15,6 +18,16 @@ import { SVG_BYTES } from "./boundedText";
  * as the Recursos tab does); everything else is named as left out. Nothing is written to the
  * disk: the files go to the window, which makes them artboards (designKitImport.ts).
  */
+
+const lessonSchema = z.strictObject({
+  version: z.literal(1),
+  course: productionSchema.shape.course,
+  profile: productionSchema.shape.profile,
+  pieces: z.record(
+    z.string().regex(/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.svg$/),
+    z.string().regex(/^[0-9a-f]{64}$/),
+  ),
+});
 
 /** Entries of the archive's directory read at most (folders and left-out files included). */
 const MAX_ENTRIES = 5000;
@@ -58,6 +71,18 @@ export async function readDesignKit(zipPath: string, signal?: AbortSignal): Prom
   let bytes = 0;
   for (const { entry, path: full } of files) {
     const path = root ? full.slice(root.length + 1) : full;
+    if (path === "aula.edisvg.json") {
+      if (kit.lesson || entry.size > 256000)
+        throw new Error("Manifesto de aula duplicado ou excessivo.");
+      signal?.throwIfAborted();
+      const data = await readZipEntry(zipPath, entry, signal);
+      const value = lessonSchema.safeParse(
+        JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data)),
+      );
+      if (!value.success) throw new Error("Perfil de aula incompatível.");
+      kit.lesson = value.data;
+      continue;
+    }
     const svg = /\.svg$/i.test(path);
     if (!svg && !/\.png$/i.test(path)) {
       kit.left.push(path);
@@ -79,17 +104,39 @@ export async function readDesignKit(zipPath: string, signal?: AbortSignal): Prom
       try {
         kit.files.push({
           path,
-          svg: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data),
+          svg: new TextDecoder("utf-8", {
+            fatal: true,
+            ignoreBOM: true,
+          }).decode(data),
         });
       } catch {
         kit.left.push(`${path} (o texto não está em UTF-8)`);
       }
     } else
-      kit.files.push({ path, png: new Uint8Array(data.buffer, data.byteOffset, data.byteLength) });
+      kit.files.push({
+        path,
+        png: new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+      });
   }
   if (!kit.files.length)
     throw new Error(
       "O ZIP não tem SVG nem PNG para importar: um kit de design traz esses arquivos.",
     );
+  if (kit.lesson) {
+    const { profile, course, pieces } = kit.lesson;
+    const seen = new Set<string>();
+    for (const file of kit.files) {
+      if (
+        seen.has(file.path) ||
+        !("svg" in file) ||
+        pieces[file.path] !== createHash("sha256").update(file.svg).digest("hex")
+      )
+        throw new Error(`Peça de aula duplicada, alterada ou não declarada: ${file.path}`);
+      seen.add(file.path);
+    }
+    if (seen.size !== Object.keys(pieces).length || kit.left.length)
+      throw new Error("Kit da aula incompleto. Gere o ZIP novamente.");
+    kit.name = `${course} · ${profile.area} · ${profile.band} · ${profile.revision.slice(0, 10)}`;
+  }
   return kit;
 }

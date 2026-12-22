@@ -92,7 +92,7 @@ export function directLesson(
     for (const side of ["d", "e"] as const) {
       const hasPalm = rows.some((r) => r.node.name === c.actor + "-palma-" + side);
       const arm = rows.find((r) => r.node.name === c.actor + "-braco-" + side);
-      const pose = armPose(c.pose, side, hasPalm ? arm?.node.transform.px : undefined);
+      const pose = armPose(c.pose, side, hasPalm ? arm?.node.transform.px : undefined, c.actor);
       if (hasPalm && pose.palmRotation !== undefined)
         replace(c.actor + "-palma-" + side, "rotation", pose.palmRotation);
       replace(c.actor + "-braco-" + side, "rotation", pose.shoulder);

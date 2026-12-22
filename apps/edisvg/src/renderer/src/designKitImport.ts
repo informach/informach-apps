@@ -165,6 +165,17 @@ export function planDesignKit(kit: DesignKit, toScene: (svg: string) => Imported
     }
     boards.push(board);
   }
+  if (kit.lesson) {
+    const semantic = new Map<string, NamedColor>();
+    for (const [name, value] of Object.entries(kit.lesson.profile.colors)) {
+      const color = hexColor(value);
+      if (color && !semantic.has(color)) semantic.set(color, { name, color });
+    }
+    if (semantic.size) {
+      palette = [...semantic.values()].slice(0, PALETTE_MAX);
+      sheet = "aula.edisvg.json";
+    }
+  }
   if (!sheet)
     palette = paletteOf(
       boards.map((b) => b.scene),
@@ -231,7 +242,11 @@ export function defaultFolders(groups: readonly KitGroup[], room: number): Set<s
 /** The plan with only the chosen folders' pieces (the palette stays the kit's). */
 export function choosePlan(plan: KitPlan, folders: ReadonlySet<string>): KitPlan {
   const kept = (item: { path: string }) => folders.has(folderOf(item.path));
-  return { ...plan, boards: plan.boards.filter(kept), images: plan.images.filter(kept) };
+  return {
+    ...plan,
+    boards: plan.boards.filter(kept),
+    images: plan.images.filter(kept),
+  };
 }
 
 /** An artboard of the image's size showing it whole, as Recursos › Inserir places an image. */
@@ -249,7 +264,12 @@ export function imageScene(asset: {
         name: asset.name,
         tag: "image",
         assetId: asset.id,
-        attrs: { x: "0", y: "0", width: String(asset.width), height: String(asset.height) },
+        attrs: {
+          x: "0",
+          y: "0",
+          width: String(asset.width),
+          height: String(asset.height),
+        },
         text: "",
         children: [],
         transform: { x: 0, y: 0, rotation: 0, sx: 1, sy: 1, opacity: 100 },
@@ -349,7 +369,10 @@ export function kitFonts(
         continue;
       }
       const weight = nearestWeight(family.weights, text.weight);
-      wanted.set(`${family.family}|${weight}`, { family: family.family, weight });
+      wanted.set(`${family.family}|${weight}`, {
+        family: family.family,
+        weight,
+      });
     }
   return { wanted: [...wanted.values()], missing: [...missing] };
 }
@@ -361,7 +384,12 @@ export function kitFonts(
 export function setKitFonts(
   scenes: readonly ImportedScene[],
   families: readonly BundledFamily[],
-  embedded: readonly { family: string; weight: number; assetId: string; italic: boolean }[],
+  embedded: readonly {
+    family: string;
+    weight: number;
+    assetId: string;
+    italic: boolean;
+  }[],
 ): number {
   let count = 0;
   for (const scene of scenes)

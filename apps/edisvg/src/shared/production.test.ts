@@ -18,6 +18,9 @@ test("Profiles meet at the sternum for all shoulder widths", () => {
       const wrist =
         x - 89 * Math.sin((shoulder * Math.PI) / 180) - 84 * Math.sin((forearm * Math.PI) / 180);
       assert.ok(Math.abs(wrist - 240 - sign * 10) < 0.001);
+      const height =
+        89 * Math.cos((shoulder * Math.PI) / 180) + 84 * Math.cos((forearm * Math.PI) / 180);
+      assert.ok(Math.abs(height - 33) < 0.001);
       assert.ok(Math.abs(forearm + sign * p.palmRotation!) < 0.001);
     }
   }

@@ -36,7 +36,37 @@ const text = (value: string, attrs: Record<string, string> = {}) => ({
   attrs,
   children: [],
 });
-const rect = (fill: string) => ({ tag: "rect", text: "", attrs: { fill }, children: [] });
+test("o perfil de aula fornece a paleta sem depender da frequência dos desenhos", () => {
+  const plan = planDesignKit(
+    {
+      name: "aula",
+      left: [],
+      files: [{ path: "figura.svg", svg: "[]" }],
+      lesson: {
+        version: 1,
+        course: "computacao",
+        pieces: {},
+        profile: {
+          area: "kids",
+          band: "faisca",
+          role: "aluno",
+          palette: "blue",
+          revision: "r1",
+          fonts: ["Nunito"],
+          colors: { action: "#123456", raio: "16px" },
+        },
+      },
+    },
+    toScene,
+  );
+  assert.deepEqual(plan.palette, [{ name: "action", color: "#123456" }]);
+});
+const rect = (fill: string) => ({
+  tag: "rect",
+  text: "",
+  attrs: { fill },
+  children: [],
+});
 
 const sheet = JSON.stringify([
   rect("#e9eef6"),
@@ -50,9 +80,20 @@ const sheet = JSON.stringify([
   text("#1b5cf3"),
 ]);
 const balloon = JSON.stringify([
-  { tag: "path", text: "", attrs: { fill: "#fff3c4", stroke: "#e8a317" }, children: [] },
-  text("Dica do Zappy", { "font-family": "'Baloo 2', Nunito, sans-serif", "font-weight": "800" }),
-  text("Clique na bandeira verde.", { "font-family": "Nunito, sans-serif", "font-weight": "400" }),
+  {
+    tag: "path",
+    text: "",
+    attrs: { fill: "#fff3c4", stroke: "#e8a317" },
+    children: [],
+  },
+  text("Dica do Zappy", {
+    "font-family": "'Baloo 2', Nunito, sans-serif",
+    "font-weight": "800",
+  }),
+  text("Clique na bandeira verde.", {
+    "font-family": "Nunito, sans-serif",
+    "font-weight": "400",
+  }),
 ]);
 const png = new Uint8Array([137, 80, 78, 71]);
 
@@ -101,7 +142,10 @@ test("without a palette sheet, the kit's colours are the ones its pieces use mos
   );
   // A sheet without colour texts gives its shapes' fills.
   assert.deepEqual(
-    sheetColors({ viewBox: [0, 0, 1, 1], nodes: [rect("#ABCDEF"), rect("#abcdef"), rect("none")] }),
+    sheetColors({
+      viewBox: [0, 0, 1, 1],
+      nodes: [rect("#ABCDEF"), rect("#abcdef"), rect("none")],
+    }),
     [{ name: "#abcdef", color: "#abcdef" }],
   );
 });
@@ -215,7 +259,12 @@ test("a project holds 100 artboards: the folders that fit are checked, the large
 });
 
 test("a PNG's artboard is its size, showing it whole; the open artboard's palette gains the kit's", () => {
-  const scene = imageScene({ id: "asset-zappy", name: "zappy", width: 512, height: 300 });
+  const scene = imageScene({
+    id: "asset-zappy",
+    name: "zappy",
+    width: 512,
+    height: 300,
+  });
   assert.deepEqual(scene.viewBox, [0, 0, 512, 300]);
   assert.deepEqual((scene.nodes[0] as { attrs: unknown }).attrs, {
     x: "0",

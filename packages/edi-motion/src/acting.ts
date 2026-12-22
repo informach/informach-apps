@@ -94,12 +94,12 @@ export const gestures = [
 ] as const;
 export type Gesture = (typeof gestures)[number];
 /** Angles relative to the arm's authored bind pose. Never mirror the drawing. */
-export function armPose(pose: Gesture, side: "d" | "e", shoulderX?: number) {
+export function armPose(pose: Gesture, side: "d" | "e", shoulderX?: number, actor = "") {
   const sign = side === "d" ? 1 : -1;
   if (pose === "palma" && shoulderX !== undefined) {
-    // The two inside edges lie 9 units from their wrists (scale >= 1.14).
-    // The viewer's left hand sits 4 units higher. Both touch at x=240.
-    const { shoulder, elbow } = pointAt(240 + sign * 10 - shoulderX, 43 + sign * 2, 89, 84, sign);
+    // The two inside edges lie 10 units from their wrists after scaling.
+    // Keep both wrists level so both profiles touch at x=240.
+    const { shoulder, elbow } = pointAt(240 + sign * 10 - shoulderX, 33, 89, 84, sign);
     return {
       shoulder: shoulder + 10 * sign,
       elbow: elbow - 5 * sign,
@@ -109,12 +109,66 @@ export function armPose(pose: Gesture, side: "d" | "e", shoulderX?: number) {
   }
   // Projects without the profile artwork retain their original pose.
   if (pose === "palma") return { shoulder: 0, elbow: sign * 149, hand: "open" };
-  if (pose === "maos-ao-alto") return { shoulder: -139 * sign, elbow: -22 * sign, hand: "alto" };
+  if (pose === "maos-ao-alto") {
+    // Leave room for the hair silhouette. Redistribute the bend at the elbow
+    // without changing wrist orientation, bone length or hand artwork.
+    const angle = raisedShoulder(actor);
+    return {
+      shoulder: -angle * sign,
+      elbow: (angle - 161) * sign,
+      hand: "alto",
+    };
+  }
   if (pose === "apontar-" + side) return { shoulder: -61 * sign, elbow: -32 * sign, hand: "point" };
   if (side === "d" && pose === "aceno") return { shoulder: -49, elbow: -111, hand: "alto" };
   if (side === "d" && pose === "apresentar") return { shoulder: -25, elbow: -69, hand: "alto" };
   return { shoulder: 0, elbow: 0, hand: "open" };
 }
+export function raisedShoulder(actor: string): number {
+  switch (actor) {
+    case "debinha-crianca":
+      return 96;
+    case "debinha-inventor":
+      return 104;
+    case "debinha-arquiteto":
+      return 111;
+    case "debinha-visionario":
+      return 117;
+    case "debora":
+      return 120;
+    case "vivi":
+      return 119;
+    case "helena":
+      return 126;
+    default:
+      return 139;
+  }
+}
+
+// World angles, starting at rest. Bend first so fingertips do not sweep
+// beyond the edge of the lesson frame while the elbow is still rising.
+export function liftPath(actor: string): [number, number][] {
+  if (actor.startsWith("debinha-") || actor === "debora" || actor === "vivi")
+    return [
+      [10, 5],
+      [13, 28],
+      [17, 65],
+      [21, 110],
+      [38, 147],
+      [60, 160],
+      [83, 165],
+    ];
+  return [
+    [10, 5],
+    [4, 28],
+    [-10, 69],
+    [-14, 111],
+    [9, 150],
+    [45, 174],
+    [86, 180],
+  ];
+}
+
 /** Camera pivot at the artboard centre. Keep the target inside the inner rectangle. */
 export function focusBox(
   box: { x: number; y: number; width: number; height: number },

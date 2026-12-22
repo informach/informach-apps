@@ -6,7 +6,15 @@
 
 export type KitFile = { path: string; svg: string } | { path: string; png: Uint8Array };
 
+export interface LessonKit {
+  version: 1;
+  course: string;
+  profile: import("./production").Production["profile"];
+  pieces: Record<string, string>;
+}
+
 export interface DesignKit {
+  lesson?: LessonKit;
   /** The kit's folder in the ZIP (or the ZIP's name when the files are at its root). */
   name: string;
   /** Paths relative to the kit's folder, in the order of the archive. */

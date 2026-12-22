@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +16,42 @@ after(async () => {
 });
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
+test("o kit de aula conserva o perfil e recusa arte divergente ou ausente", async () => {
+  const file = join(dir, "aula.zip");
+  const manifest = strToU8(
+    JSON.stringify({
+      version: 1,
+      course: "computacao",
+      profile: {
+        area: "kids",
+        band: "faisca",
+        role: "aluno",
+        palette: "blue",
+        revision: "r1",
+        fonts: ["Nunito"],
+        colors: { action: "#234567" },
+      },
+      pieces: { "arte.svg": createHash("sha256").update(svg).digest("hex") },
+    }),
+  );
+  const pack = (text: string) =>
+    writeFile(file, zipSync({ "aula.edisvg.json": manifest, "arte.svg": strToU8(text) }));
+  await pack(svg);
+  const kit = await readDesignKit(file);
+  assert.equal(kit.lesson?.profile.band, "faisca");
+  assert.equal(kit.left.length, 0);
+  await pack(svg + " ");
+  await assert.rejects(readDesignKit(file), /alterada/);
+  await writeFile(
+    file,
+    zipSync({
+      "aula.edisvg.json": manifest,
+      "arte.svg": strToU8(svg),
+      "extra.svg": strToU8(svg),
+    }),
+  );
+  await assert.rejects(readDesignKit(file), /não declarada/);
+});
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]);
 
 test("a kit zipped as its folder: the folder names it, SVGs as text, PNGs as bytes, the rest left out", async () => {
