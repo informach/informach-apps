@@ -1,5 +1,9 @@
 # EdiAula
 
+## Aula vetorial
+
+Execute `bun scripts/aula-automatica/importar-vetorial.ts "<pasta>"` na pasta deste aplicativo ou use `editar-parte.sh --vetorial "<pasta>"`. A pasta precisa conter `origem.json` v1 e `aula.mp4` com uma única voz embutida, ou `ator.webm` sem áudio e `voz.wav`. O importador confere as trilhas, duração, dimensões e frequência com ffprobe. Cria um projeto ao lado da mídia e preserva qualquer edição existente. Por padrão os caminhos são absolutos. Com `bun scripts/aula-automatica/importar-vetorial.ts "<pasta>" --portable`, o projeto usa a mídia vizinha na abertura. Mantenha os arquivos juntos. O salvamento após a abertura grava os caminhos resolvidos. Para mudar de máquina, copie o manifesto e as mídias para uma pasta nova e importe de novo antes de editar.
+
 Editor de vídeo para aulas: a simplicidade do Camtasia com a timeline do Premiere.
 
 **Modelo de edição em Markdown:** peça ao assistente “Gere um arquivo MD com o modelo de edição desta aula para replicar em outro projeto”. Ele usa `export_editing_template` e abre a janela para salvar um `.md` com faixas, mídias de referência, estilos, balões, movimentos, áudio, legendas e falas de referência quando houver transcrição. No projeto seguinte, peça “Leia meu modelo de edição e proponha a adaptação para esta aula”; `read_editing_template` permite escolher o arquivo. O modelo não inclui mídias nem caminhos locais e seus tempos precisam ser adaptados à nova aula.

@@ -1,5 +1,6 @@
 import packageInfo from "../../../package.json";
 import { startPathEditing, synchronizePathEditing } from "./pathEditor.js";
+import { loadVoice, mountActing } from "./pipelines/production";
 import "./pathEditor.css";
 import {
   applyArtboardView,
@@ -1093,6 +1094,17 @@ function render() {
     // The first frame inside the sentence (rounding could land just before it).
     (seconds) => seek(Math.ceil(seconds * currentAnimation().fps - 1e-6)),
   );
+  mountActing(
+    state.artboards.find(
+      (b) => b.id === state.activeArtboardId && b.production?.animationId === state.activeClipId,
+    )?.production,
+    currentAnimation().fps,
+    () => state.frame,
+    (commands) => {
+      transact(commands);
+      render();
+    },
+  );
   // A screen demonstration's video, under the artboard of its transparent layer.
   mountReferenceVideo(document, state.activeArtboardId);
   refreshHistoryControls();
@@ -1394,6 +1406,13 @@ function keepReference(kind, bytes, meta) {
  * artboard it belongs to (when that is still in it).
  */
 async function restoreReferences(projectId, session) {
+  const voices = new Set();
+  for (const board of state.artboards) {
+    if (!board.production) continue;
+    if (!(await loadVoice(board.production, () => state.sessionId === session))) return;
+    voices.add(board.production.animationId);
+  }
+  if (voices.size) render();
   const load = window.desktop?.pipelineReferences;
   if (!load) return;
   let stored;
@@ -1405,6 +1424,7 @@ async function restoreReferences(projectId, session) {
   if (state.sessionId !== session) return;
   let restored = false;
   for (const narration of stored.narrations) {
+    if (voices.has(narration.clipId)) continue;
     if (!state.motion.animations.some((clip) => clip.id === narration.clipId)) continue;
     // Another file opened while the peaks were read: its own narrations stay, this one is not added.
     if (!(await setNarration(narration, () => state.sessionId === session))) return;
@@ -3443,7 +3463,7 @@ function openExport() {
       "mp4",
       "Vídeo MP4 · H.264",
       "vídeo",
-      "Vídeo opaco com cor de fundo, sem áudio, codificado neste computador.",
+      "Vídeo com fundo opaco. No desktop, inclui a narração vinculada à animação da aula.",
     ],
     [
       "webm",

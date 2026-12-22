@@ -250,7 +250,13 @@ export async function openProject(path: string): Promise<Project> {
   if ((await stat(path)).size > MAX_PROJECT_BYTES) throw new Error(TOO_LARGE);
   const content = await readFile(path, "utf8");
   if (Buffer.byteLength(content) > MAX_PROJECT_BYTES) throw new Error(TOO_LARGE);
-  return normalizeProject(projectSchema.parse(JSON.parse(content)));
+  const project = normalizeProject(projectSchema.parse(JSON.parse(content)));
+  // Only explicit portable lesson references. Normal files still follow linkedFiles approval.
+  for (const asset of project.assets) {
+    if (["./aula.mp4", "./ator.webm", "./voz.wav"].includes(asset.path))
+      asset.path = join(dirname(path), asset.path);
+  }
+  return project;
 }
 
 async function readRecent(): Promise<RecentEntry[]> {

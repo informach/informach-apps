@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { evaluateTrack } from "@informach/edi-motion";
+import { mouthChanges, mouths, pointAt, viseme } from "@informach/edi-motion/acting";
+import { alignment, anchor } from "@informach/edi-speech/phones";
+import { executeDocumentTransaction } from "./documentCommands";
+import { newProject, parseProject } from "./project";
+
+test("PT-BR: MFA flags, closed lips, rests, seek and local correction", () => {
+  const { words, phones } = alignment({
+    tiers: {
+      words: {
+        entries: [
+          [0, 0.4, "papai"],
+          [0.8, 1, "papai"],
+        ],
+      },
+      phones: {
+        entries: [
+          [0, 0.1, "p_B"],
+          [0.1, 0.4, "a_I"],
+          [0.4, 0.8, "sil"],
+          [0.8, 1, "i_E"],
+        ],
+      },
+    },
+  });
+  assert.equal(viseme("ɐ̃_I"), "A");
+  assert.equal(viseme("f_S"), "FV");
+  assert.equal(viseme("w_E"), "U");
+  assert.equal(viseme("m_B"), "MBP");
+  assert.throws(() => anchor(words, "papai"));
+  assert.equal(anchor(words, "papai", 2).start, 0.8);
+  assert.deepEqual(
+    mouthChanges(phones, 30, 30, [{ from: 9, to: 10, pose: "O" }]).map((k) => k.pose),
+    ["MBP", "A", "O", "A", "rest", "I", "rest"],
+  );
+  assert.equal(pointAt(200, 0, 75, 70, 1).reachable, false);
+  assert.equal(pointAt(120, 0, 75, 70, 1).reachable, true);
+});
+test("v28 continues to open, v29 round-trips manual poses through a transaction", () => {
+  const old = { ...newProject(), version: 28 };
+  const project = parseProject(old);
+  assert.equal(project.version, 29);
+  const board = project.artboards[0]!;
+  const targets = Object.fromEntries(mouths.map((p) => [p, "node-" + p]));
+  const id = "animation-voice";
+  project.motion.animations.push({
+    id,
+    name: "Voz",
+    fps: 30,
+    frames: 30,
+    mode: "once",
+    tracks: [],
+  });
+  const names = [
+    ...mouths,
+    "Câmera",
+    ...["d", "e"].flatMap((s) =>
+      ["braco", "antebraco", "point", "present", "alto", "open"].map((n) => "ator-" + n + "-" + s),
+    ),
+  ];
+  const nodes = names.map((p) => ({
+    tag: "g",
+    id: p === "Câmera" ? "node-camera" : "node-" + p,
+    name: p,
+    attrs: {},
+    children: [],
+  }));
+  const row = { start: 0, end: 1, text: "a" };
+  const production = {
+    version: 1,
+    course: "curso",
+    clip: "aula",
+    speaker: "ator",
+    animationId: id,
+    profile: {
+      area: "teste",
+      band: "um",
+      role: "aluno",
+      palette: "blue",
+      revision: "r1",
+      colors: {},
+      fonts: [],
+    },
+    audio: "UklGRg==",
+    format: "wav",
+    source: "arquivo",
+    duration: 1,
+    targets,
+    words: [row],
+    phones: [row],
+    overrides: [],
+  };
+  const raw = {
+    ...project,
+    artboards: [{ ...board, production, scene: { ...board.scene, nodes } }],
+  };
+  assert.throws(() => parseProject({ ...raw, version: 28 }));
+  const p = parseProject(raw);
+  const sessionId = crypto.randomUUID();
+  const result = executeDocumentTransaction(
+    { project: p, revision: 0, sessionId },
+    {
+      projectId: p.id,
+      sessionId,
+      revision: 0,
+      artboardId: board.id,
+      commands: [
+        { type: "lesson-mouth", pose: "MBP", from: 2, to: 6 },
+        { type: "lesson-mouth", pose: "O", from: 3, to: 4 },
+      ],
+    },
+  );
+  const saved = parseProject(JSON.parse(JSON.stringify(result.project)));
+  assert.deepEqual(
+    saved.artboards[0]?.production?.overrides.map((o) => [o.from, o.to, o.pose]),
+    [
+      [2, 3, "MBP"],
+      [3, 4, "O"],
+      [4, 6, "MBP"],
+    ],
+  );
+  assert.equal(saved.motion.animations[0]?.tracks.length, 10);
+  assert.deepEqual(saved.artboards[0]?.scene, p.artboards[0]?.scene);
+  const edit = (commands: unknown[]) =>
+    executeDocumentTransaction(
+      { project: saved, revision: 0, sessionId },
+      { projectId: saved.id, sessionId, revision: 0, artboardId: board.id, commands },
+    );
+  const shot = {
+    type: "lesson-shot",
+    from: 7,
+    to: 16,
+    zoom: 1.35,
+    box: { x: 600, y: 200, width: 740, height: 550 },
+  };
+  const gesture = { type: "lesson-gesture", actor: "ator", from: 4, to: 12, pose: "apontar-e" };
+  const changed = edit([shot, gesture]).project;
+  const tracks = changed.motion.animations[0]!.tracks;
+  const point = tracks.find((t) => t.targetId === "node-ator-antebraco-e")!;
+  const zoom = tracks.find((t) => t.targetId === "node-camera" && t.property === "sx")!;
+  assert.deepEqual(
+    [3, 4, 11, 12].map((f) => evaluateTrack(point, f)),
+    [0, 32, 32, 0],
+  );
+  assert.deepEqual(
+    [6, 7, 15, 16].map((f) => evaluateTrack(zoom, f)),
+    [1, 1.35, 1.35, 1],
+  );
+  assert.deepEqual(changed.artboards[0]?.scene, saved.artboards[0]?.scene);
+  assert.throws(() => edit([{ ...gesture, actor: "ausente" }]));
+  assert.throws(() => edit([{ ...shot, box: { x: 600, y: 1000, width: 420, height: 78 } }]));
+});

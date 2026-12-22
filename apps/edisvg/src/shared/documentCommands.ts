@@ -27,7 +27,9 @@ import { applyFonts, defaultFonts, fontsCommandSchema, setTextFont } from "./fon
 import { applyGuides, guidesCommandSchema } from "./guides";
 import { applyLayout, layoutCommandSchema } from "./layout";
 import { applyLessonClip, lessonClipCommandSchema } from "./lessonClips";
+import { directLesson, gestureCommand, shotCommand } from "./lessonDirection";
 import { applyPathEdit, pathEditSchema } from "./pathOperations";
+import { editMouth, mouthCommand } from "./production";
 import { artboardScene, parseProject } from "./project.js";
 import { importArtboards } from "./projectImport";
 import { serializeProject } from "./projectPolicy";
@@ -144,6 +146,9 @@ const commandSchema = z.union([
   animationKeysCommandSchema,
   vertexKeysCommandSchema,
   guidesCommandSchema,
+  mouthCommand,
+  gestureCommand,
+  shotCommand,
   lessonClipCommandSchema,
   fontsCommandSchema,
   z.strictObject({ type: z.literal("motion"), command: motionCommandSchema }),
@@ -324,6 +329,14 @@ export function executeDocumentTransaction(context: Context, rawRequest: unknown
       const board = project.artboards.find((board) => board.scene === scene);
       if (!board) throw new Error("Selecione uma prancheta para editar guias.");
       applyGuides(board, command);
+    } else if (command.type === "lesson-gesture" || command.type === "lesson-shot") {
+      const board = project.artboards.find((b) => b.scene === scene);
+      if (!board) throw Error("Selecione a aula.");
+      directLesson(board, project.motion.animations, command);
+    } else if (command.type === "lesson-mouth") {
+      const board = project.artboards.find((b) => b.scene === scene);
+      if (!board) throw Error("Selecione a aula.");
+      editMouth(board, project.motion.animations, command);
     } else if (command.type === "lesson-clip") {
       const board = project.artboards.find((board) => board.scene === scene);
       if (!board) throw new Error("Selecione uma prancheta para marcar o trecho da aula.");

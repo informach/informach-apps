@@ -60,6 +60,7 @@ import {
 import { createLinkInbox, onlyNudged } from "./linkRequests.ts";
 import { startMcpServer } from "./mcpServer.js";
 import { createMediaUploads } from "./mediaUpload";
+import { muxVoice } from "./muxVoice";
 import {
   cancelPipelineJob,
   exportAlphaWebm,
@@ -990,7 +991,12 @@ app
       });
       if (canceled) return { saved: false };
       desktop.assertAccess();
-      await atomicWrite(filePath, exported.content);
+      const voice = exported.extension === "mp4" && payload.upload && payload.voice;
+      const bytes = voice
+        ? await muxVoice(ffmpegPath(), exported.content, voice)
+        : exported.content;
+      desktop.assertAccess();
+      await atomicWrite(filePath, bytes);
       return { saved: true };
     });
     await createWindow();

@@ -1,0 +1,146 @@
+/** All times in seconds until the final sampling step. */
+export const mouths = ["rest", "MBP", "A", "E", "I", "O", "U", "FV", "L", "SZ"] as const;
+export type Mouth = (typeof mouths)[number];
+type Sound = { start: number; end: number; text: string };
+export type Override = { from: number; to: number; pose: Mouth };
+export function viseme(phone: string): Mouth | null {
+  const c = phone
+    .replace(/_[BIES]$/, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036fˈˌː]/g, "")
+    .toLowerCase();
+  if (/^(sil|sp|spn|<eps>|)$/.test(c)) return "rest";
+  for (const [chars, pose] of [
+    ["mbp", "MBP"],
+    ["aɐɑ", "A"],
+    ["eɛə", "E"],
+    ["ijɪ", "I"],
+    ["oɔ", "O"],
+    ["uwʊ", "U"],
+    ["fv", "FV"],
+    ["lʎ", "L"],
+    ["szʃʒ", "SZ"],
+  ] as const)
+    if (chars.includes(c) || (pose === "SZ" && ["dʒ", "tʃ"].includes(c))) return pose;
+  return null;
+}
+export function mouthChanges(phones: Sound[], fps: number, frames: number, edits: Override[] = []) {
+  const keys: { frame: number; pose: Mouth }[] = [];
+  let automatic: Mouth = "rest";
+  let index = 0;
+  for (let frame = 0; frame <= frames; frame++) {
+    const t = frame / fps;
+    while (index < phones.length && phones[index]!.end <= t) index++;
+    const p = phones[index],
+      next = phones[index + 1];
+    const prev = keys.at(-1)?.pose ?? "rest";
+    let pose: Mouth = "rest";
+    if (p && t >= p.start) {
+      const following = next && next.start - p.end < 0.045 ? viseme(next.text) : null;
+      const current = viseme(p.text);
+      pose = current ?? following ?? (automatic === "MBP" ? "rest" : automatic);
+      if (
+        current !== "MBP" &&
+        current !== "rest" &&
+        following &&
+        (following === "U" || following === "O" || following === "MBP") &&
+        p.end - t < 0.024
+      )
+        pose = following;
+    }
+    automatic = pose;
+    const override = edits.find((e) => frame >= e.from && frame < e.to);
+    if (override) pose = override.pose;
+    if (!frame || pose !== prev) keys.push({ frame, pose });
+  }
+  return keys;
+}
+export function poseTracks(
+  targets: Record<Mouth, string>,
+  changes: ReturnType<typeof mouthChanges>,
+) {
+  return mouths.map((pose, i) => {
+    const id = "track-lips-" + targets[pose];
+    let last = -1;
+    return {
+      id,
+      targetId: targets[pose],
+      property: "opacity" as const,
+      keys: changes.flatMap((event, k) => {
+        const value = event.pose === pose ? 100 : 0;
+        if (value === last) return [];
+        last = value;
+        return [
+          { id: "key-lips-" + i + "-" + k, frame: event.frame, value, easing: "hold" as const },
+        ];
+      }),
+    };
+  });
+}
+export const gestures = [
+  "repouso",
+  "apresentar",
+  "apontar-d",
+  "apontar-e",
+  "palma",
+  "maos-ao-alto",
+  "aceno",
+  "escuta",
+] as const;
+export type Gesture = (typeof gestures)[number];
+/** Angles relative to the arm's authored bind pose. Never mirror the drawing. */
+export function armPose(pose: Gesture, side: "d" | "e") {
+  const sign = side === "d" ? 1 : -1;
+  if (pose === "palma") return { shoulder: 0, elbow: sign * 149, hand: "open" };
+  if (pose === "maos-ao-alto") return { shoulder: -139 * sign, elbow: -22 * sign, hand: "alto" };
+  if (pose === "apontar-" + side) return { shoulder: -61 * sign, elbow: -32 * sign, hand: "point" };
+  if (side === "d" && pose === "aceno") return { shoulder: -49, elbow: -111, hand: "alto" };
+  if (side === "d" && pose === "apresentar") return { shoulder: -25, elbow: -69, hand: "alto" };
+  return { shoulder: 0, elbow: 0, hand: "open" };
+}
+/** Camera pivot at the artboard centre. Keep the target inside the inner rectangle. */
+export function focusBox(
+  box: { x: number; y: number; width: number; height: number },
+  zoom: number,
+  width = 1920,
+  height = 1080,
+) {
+  const { x, y, width: w, height: h } = box;
+  if (
+    ![x, y, w, h, zoom, width, height].every(Number.isFinite) ||
+    w <= 0 ||
+    h <= 0 ||
+    x < 0 ||
+    y < 0 ||
+    x + w > width ||
+    y + h > height ||
+    zoom < 1
+  )
+    throw Error("Alvo fora da prancheta.");
+  const scale = Math.max(1, Math.min(zoom, (width * 0.9) / w, (height * 0.78) / h));
+  const axis = (size: number, center: number) => {
+    const limit = ((scale - 1) * size) / 2;
+    return Math.max(-limit, Math.min(limit, (size / 2 - center) * scale));
+  };
+  const tx = axis(width, x + w / 2),
+    ty = axis(height, y + h / 2);
+  const bottom = height / 2 + (y + h - height / 2) * scale + ty;
+  return { scale, x: tx, y: ty, captionOverlap: bottom > height * 0.88 };
+}
+/** Two-link arm in screen coordinates, relative to an arm hanging straight down. */
+export function pointAt(dx: number, dy: number, upper: number, lower: number, side: 1 | -1) {
+  const d = Math.hypot(dx, dy),
+    r = Math.min(upper + lower, Math.max(Math.abs(upper - lower) + 0.001, d));
+  const elbow =
+    side *
+    Math.acos(
+      Math.max(-1, Math.min(1, (r * r - upper * upper - lower * lower) / (2 * upper * lower))),
+    );
+  const shoulder =
+    Math.atan2(-dx, dy) - Math.atan2(lower * Math.sin(elbow), upper + lower * Math.cos(elbow));
+  return {
+    shoulder: (shoulder * 180) / Math.PI,
+    elbow: (elbow * 180) / Math.PI,
+    reachable: Math.abs(d - r) < 0.01,
+  };
+}

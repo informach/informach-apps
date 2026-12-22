@@ -12,6 +12,10 @@
 # empacote com empacotar-edicao.sh.
 set -euo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ "${1:-}" = --vetorial ]; then
+  [ "$#" -eq 2 ] || { echo "Uso: editar-parte.sh --vetorial <pasta com origem.json>" >&2; exit 2; }
+  exec bun "$AQUI/importar-vetorial.ts" "$2"
+fi
 cd "$AQUI"
 CURSO="$1"; AULA="$2"; N="$3"; TRECHOS="$4"; DESDE=""
 [ "${5:-}" = "--desde" ] && DESDE="${6:-}"
