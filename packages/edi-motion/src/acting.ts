@@ -71,7 +71,12 @@ export function poseTracks(
         if (value === last) return [];
         last = value;
         return [
-          { id: "key-lips-" + i + "-" + k, frame: event.frame, value, easing: "hold" as const },
+          {
+            id: "key-lips-" + i + "-" + k,
+            frame: event.frame,
+            value,
+            easing: "hold" as const,
+          },
         ];
       }),
     };
@@ -89,8 +94,20 @@ export const gestures = [
 ] as const;
 export type Gesture = (typeof gestures)[number];
 /** Angles relative to the arm's authored bind pose. Never mirror the drawing. */
-export function armPose(pose: Gesture, side: "d" | "e") {
+export function armPose(pose: Gesture, side: "d" | "e", shoulderX?: number) {
   const sign = side === "d" ? 1 : -1;
+  if (pose === "palma" && shoulderX !== undefined) {
+    // The two inside edges lie 9 units from their wrists (scale >= 1.14).
+    // The viewer's left hand sits 4 units higher. Both touch at x=240.
+    const { shoulder, elbow } = pointAt(240 + sign * 10 - shoulderX, 43 + sign * 2, 89, 84, sign);
+    return {
+      shoulder: shoulder + 10 * sign,
+      elbow: elbow - 5 * sign,
+      hand: "palma",
+      palmRotation: -(shoulder + elbow) * sign,
+    };
+  }
+  // Projects without the profile artwork retain their original pose.
   if (pose === "palma") return { shoulder: 0, elbow: sign * 149, hand: "open" };
   if (pose === "maos-ao-alto") return { shoulder: -139 * sign, elbow: -22 * sign, hand: "alto" };
   if (pose === "apontar-" + side) return { shoulder: -61 * sign, elbow: -32 * sign, hand: "point" };

@@ -1,10 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { evaluateTrack } from "@informach/edi-motion";
-import { mouthChanges, mouths, pointAt, viseme } from "@informach/edi-motion/acting";
+import { armPose, mouthChanges, mouths, pointAt, viseme } from "@informach/edi-motion/acting";
 import { alignment, anchor } from "@informach/edi-speech/phones";
 import { executeDocumentTransaction } from "./documentCommands";
 import { newProject, parseProject } from "./project";
+
+test("Profiles meet at the sternum for all shoulder widths", () => {
+  for (const width of [56, 60, 66, 70, 83, 87]) {
+    for (const side of ["d", "e"] as const) {
+      const sign = side === "d" ? 1 : -1;
+      const x = 240 + width * sign;
+      const p = armPose("palma", side, x);
+      assert.equal(p.hand, "palma");
+      const shoulder = p.shoulder - sign * 10;
+      const forearm = shoulder + p.elbow + sign * 5;
+      const wrist =
+        x - 89 * Math.sin((shoulder * Math.PI) / 180) - 84 * Math.sin((forearm * Math.PI) / 180);
+      assert.ok(Math.abs(wrist - 240 - sign * 10) < 0.001);
+      assert.ok(Math.abs(forearm + sign * p.palmRotation!) < 0.001);
+    }
+  }
+  assert.equal(armPose("palma", "d").hand, "open");
+});
 
 test("PT-BR: MFA flags, closed lips, rests, seek and local correction", () => {
   const { words, phones } = alignment({
@@ -66,7 +84,18 @@ test("v28 continues to open, v29 round-trips manual poses through a transaction"
     name: p,
     attrs: {},
     ...(p === "Câmera"
-      ? { transform: { px: 960, py: 540, x: 0, y: 0, sx: 1, sy: 1, rotation: 0, opacity: 100 } }
+      ? {
+          transform: {
+            px: 960,
+            py: 540,
+            x: 0,
+            y: 0,
+            sx: 1,
+            sy: 1,
+            rotation: 0,
+            opacity: 100,
+          },
+        }
       : {}),
     children: [],
   }));
@@ -129,7 +158,13 @@ test("v28 continues to open, v29 round-trips manual poses through a transaction"
   const edit = (commands: unknown[]) =>
     executeDocumentTransaction(
       { project: saved, revision: 0, sessionId },
-      { projectId: saved.id, sessionId, revision: 0, artboardId: board.id, commands },
+      {
+        projectId: saved.id,
+        sessionId,
+        revision: 0,
+        artboardId: board.id,
+        commands,
+      },
     );
   const shot = {
     type: "lesson-shot",
@@ -138,7 +173,13 @@ test("v28 continues to open, v29 round-trips manual poses through a transaction"
     zoom: 1.35,
     box: { x: 600, y: 200, width: 740, height: 550 },
   };
-  const gesture = { type: "lesson-gesture", actor: "ator", from: 4, to: 12, pose: "apontar-e" };
+  const gesture = {
+    type: "lesson-gesture",
+    actor: "ator",
+    from: 4,
+    to: 12,
+    pose: "apontar-e",
+  };
   const changed = edit([shot, gesture]).project;
   const tracks = changed.motion.animations[0]!.tracks;
   const point = tracks.find((t) => t.targetId === "node-ator-antebraco-e")!;

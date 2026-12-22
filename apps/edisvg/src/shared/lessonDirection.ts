@@ -48,7 +48,12 @@ export function directLesson(
     };
     const keys: Track["keys"] = track.keys.filter((k) => k.frame < c.from || k.frame >= c.to);
     const add = (frame: number, v: number) =>
-      keys.push({ id: "key-" + crypto.randomUUID(), frame, value: v, easing: "hold" });
+      keys.push({
+        id: "key-" + crypto.randomUUID(),
+        frame,
+        value: v,
+        easing: "hold",
+      });
     // Preserve the original interpolation at every integer frame adjacent to the edit.
     const before = track.keys.filter((k) => k.frame < c.from).at(-1);
     const after = track.keys.find((k) => k.frame >= c.to);
@@ -85,10 +90,14 @@ export function directLesson(
     replace("Câmera", "sy", view.scale);
   } else {
     for (const side of ["d", "e"] as const) {
-      const pose = armPose(c.pose, side);
+      const hasPalm = rows.some((r) => r.node.name === c.actor + "-palma-" + side);
+      const arm = rows.find((r) => r.node.name === c.actor + "-braco-" + side);
+      const pose = armPose(c.pose, side, hasPalm ? arm?.node.transform.px : undefined);
+      if (hasPalm && pose.palmRotation !== undefined)
+        replace(c.actor + "-palma-" + side, "rotation", pose.palmRotation);
       replace(c.actor + "-braco-" + side, "rotation", pose.shoulder);
       replace(c.actor + "-antebraco-" + side, "rotation", pose.elbow);
-      for (const hand of ["point", "present", "alto", "open"])
+      for (const hand of ["point", "present", "alto", "open", ...(hasPalm ? ["palma"] : [])])
         replace(c.actor + "-" + hand + "-" + side, "opacity", Number(hand === pose.hand) * 100);
     }
   }
