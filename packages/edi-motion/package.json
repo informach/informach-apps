@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./acting": "./src/acting.ts",
     ".": "./src/index.ts",
     "./runtime": "./src/runtime.ts",
     "./animation-artifact": "./src/animationArtifact.ts",

@@ -58,11 +58,13 @@ async function peaksOf(bytes: Uint8Array, columns = 600): Promise<number[]> {
  * the narrations of the file now open are left alone (null).
  */
 export async function setNarration(
-  value: Omit<Narration, "url" | "peaks"> & { bytes: Uint8Array },
+  value: Omit<Narration, "url" | "peaks"> & { bytes: Uint8Array; mime?: string },
   live: () => boolean = () => true,
 ): Promise<Narration | null> {
   dropNarration(value.clipId);
-  const url = URL.createObjectURL(new Blob([value.bytes.slice().buffer], { type: "audio/wav" }));
+  const url = URL.createObjectURL(
+    new Blob([value.bytes.slice().buffer], { type: value.mime ?? "audio/wav" }),
+  );
   const { bytes, ...rest } = value;
   const narration: Narration = { ...rest, url, peaks: await peaksOf(bytes) };
   if (!live()) {

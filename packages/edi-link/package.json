@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Vínculo entre as ferramentas Edi: pedidos de uma para a outra e os renders das mídias vinculadas",
   "exports": {
+    "./lesson": "./src/lesson.ts",
     "./contract": "./src/contract.ts",
     "./node": "./src/node.ts",
     "./launch": "./src/launch.ts"

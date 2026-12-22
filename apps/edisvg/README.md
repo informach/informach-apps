@@ -1,5 +1,19 @@
 # EdiSVG Desktop
 
+## Aulas narradas
+
+O projeto v29 aceita a prancheta com `production` v1. A prancheta guarda perfil visual, narrador, áudio final em MP3 ou WAV, palavras e fonemas em segundos, dez alvos de boca e as correções em quadros. Projetos anteriores continuam abrindo. Uma versão antiga do aplicativo não abre arquivos salvos em v29.
+
+Na animação vinculada, pare na sílaba e clique em **Boquinhas** na faixa de narração. Confira o trecho a 0,6×, escolha a duração em quadros e uma pose. **Automático** remove a correção desse intervalo. Pela ferramenta `edit_document`, use por exemplo `{"type":"lesson-mouth","from":24,"to":27,"pose":"MBP"}`. O fim é exclusivo. A correção substitui somente as trilhas de opacidade da boca.
+
+Em diálogos, `production.guests` contém o ator de cada intervenção, o mapa de poses da boca e os intervalos em quadros, com início incluso e fim exclusivo. Um intervalo só pode ter uma pessoa falando. As bocas dos demais ficam em repouso. A ferramenta de boca identifica quem fala no quadro atual e reaplica as correções sobre o áudio montado.
+
+A pose de palma usa o pivô do ombro e a mão de perfil quando o desenho traz as duas camadas de palma. Preserve os pivôs do rig nas edições. As versões anteriores sem essa camada mantêm o gesto anterior. A mixagem dos sons é feita na receita antes da importação. Se deslocar uma batida no tempo, remonte o áudio e o gesto pela receita.
+
+Em **Gesto e enquadramento**, informe o identificador do ator e escolha a pose ou enquadre um retângulo do mundo em Full HD. Os comandos equivalentes são `lesson-gesture` e `lesson-shot`. O editor preserva os valores amostrados nos quadros inteiros fora do intervalo. As peças precisam ter os nomes do rig e o grupo Câmera precisa usar o pivô central.
+
+O MP4 no desktop inclui a voz vinculada à animação selecionada e precisa do FFmpeg configurado. Outras referências de prévia e o WebM continuam sem áudio no vídeo. Para EdiAula, acompanhe a mídia com o manifesto descrito em `packages/edi-link/src/lesson.ts`.
+
 Aplicativo Electron baseado em `edisvg.pen`, com `main`, `preload`, `renderer` e `shared`. O canvas e os painéis existentes permanecem em JavaScript; interfaces novas, como o painel de pranchetas, usam React/TypeScript integrado sem reescrita visual integral.
 
 ## Menus da barra superior

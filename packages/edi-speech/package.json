@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Transcrição local (Whisper) e alinhamento de roteiro em português das ferramentas Edi",
   "exports": {
+    "./phones": "./src/phones.ts",
     "./types": "./src/types.ts",
     "./words": "./src/words.ts",
     "./ptSpeech": "./src/ptSpeech.ts",

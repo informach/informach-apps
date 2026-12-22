@@ -239,8 +239,18 @@ export async function exportProject(state, request, task = {}) {
       ...(suggestedName ? { name: suggestedName } : {}),
     });
   }
+  const take =
+    options.format === "mp4"
+      ? captured.artboards.find((board) => board.id === options.raster.artboardId)?.production
+      : undefined;
+  const voice =
+    take && take.animationId === options.raster.animationId
+      ? { audio: take.audio, format: take.format }
+      : undefined;
+  if (voice && !globalThis.window?.desktop)
+    throw new Error("Para incluir a narração, exporte no EdiSVG desktop.");
   return saveExport(
-    { content, extension, type, name: suggestedName },
+    { content, extension, type, name: suggestedName, voice },
     { signal: task.signal, binaryMedia: raster },
   );
 }
@@ -252,7 +262,7 @@ export async function exportWebPlayer(signal) {
 
 /** Raster and video bytes go to the main process in slices (one IPC message has a size
  * ceiling a long video can pass), then the native Save writes the finished upload. */
-async function saveMedia({ content, extension, name }, signal) {
+async function saveMedia({ content, extension, name, voice }, signal) {
   const upload = await window.desktop.exportMediaBegin({
     extension,
     size: content.byteLength,
@@ -271,18 +281,18 @@ async function saveMedia({ content, extension, name }, signal) {
     await window.desktop.exportMediaDiscard(upload);
     throw error;
   }
-  return window.desktop.exportFile({ upload });
+  return window.desktop.exportFile({ upload, ...(voice ? { voice } : {}) });
 }
 
 /** The same native Save boundary serves all formats, including the reusable player. */
 export function saveExport(
-  { content, extension, type, name },
+  { content, extension, type, name, voice },
   { signal, binaryMedia = false } = {},
 ) {
   if (signal?.aborted) throw new DOMException("Operação cancelada.", "AbortError");
   if (globalThis.window?.desktop) {
     // Images and video cross IPC as bytes; bounded library/component ZIPs use base64.
-    if (binaryMedia) return saveMedia({ content, extension, name }, signal);
+    if (binaryMedia) return saveMedia({ content, extension, name, voice }, signal);
     const named = name ? { name } : {};
     if (content instanceof Uint8Array) {
       let binary = "";

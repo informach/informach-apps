@@ -30,6 +30,7 @@ import { fontDefaultsSchema, type ProjectDefaults, validateFontDefaults } from "
 import { type Guide, guidesSchema } from "./guides";
 import { artboardIdSchema } from "./identities";
 import { type LessonClip, lessonClipsSchema } from "./lessonClips";
+import { type Production, productionSchema, validateProduction } from "./production";
 import { rigObjects } from "./rigObjects";
 import { flattenScene, validateScene } from "./scene.js";
 import type { Scene, SceneNode } from "./sceneTypes";
@@ -40,7 +41,7 @@ import { compiledVertexRig, parseVertexClips, type VertexClip } from "./vertexKe
  * tracks the assistant wrote on 0–1 (the `keys` example once showed it), and those are scaled
  * when the v27 file is opened (`percentOpacity`).
  */
-export const PROJECT_VERSION = 28;
+export const PROJECT_VERSION = 29;
 const presetSchema = z.enum(["Parado", "Acenar", "Pular"]);
 type Preset = z.infer<typeof presetSchema>;
 const modeSchema = z.enum(["loop", "ping-pong", "once"]);
@@ -97,6 +98,7 @@ const artboardSchema = z.strictObject({
   audio: z.unknown().optional(),
   vertexClips: z.unknown().optional(),
   guides: z.unknown().optional(),
+  production: z.unknown().optional(),
   lessonClips: z.unknown().optional(),
 });
 const currentSchema = previousSchema.omit({ version: true, scene: true }).extend({
@@ -124,6 +126,7 @@ const currentSchema = previousSchema.omit({ version: true, scene: true }).extend
     z.literal(25),
     z.literal(26),
     z.literal(27),
+    z.literal(28),
     z.literal(PROJECT_VERSION),
   ]),
   artboards: z.array(artboardSchema).max(100),
@@ -144,6 +147,7 @@ export interface Artboard {
   /** Ruler guides, editor-only (project v25). */
   guides?: Guide[];
   /** The EdiAula lesson stretch each of its pipeline animations is (project v26). */
+  production?: Production;
   lessonClips?: LessonClip[];
 }
 export interface Project {
@@ -200,6 +204,7 @@ export function parseProject(input: unknown): Project {
       25,
       26,
       27,
+      28,
       PROJECT_VERSION,
     ].includes(header.data.version)
   )
@@ -414,6 +419,11 @@ export function parseProject(input: unknown): Project {
         if (header.data.version < 25) throw new Error("Guias requerem projeto v25.");
         board.guides = guidesSchema.parse(raw.guides);
       }
+      if (raw.production !== undefined) {
+        if (header.data.version < 29) throw Error("Aulas narradas exigem projeto v29.");
+        board.production = productionSchema.parse(raw.production);
+        validateProduction(board, motion.animations);
+      }
       if (raw.lessonClips !== undefined) {
         if (header.data.version < 26) throw new Error("Trechos da aula requerem projeto v26.");
         const clips = lessonClipsSchema.parse(raw.lessonClips);
@@ -443,6 +453,9 @@ export function parseProject(input: unknown): Project {
         }
       }
     }
+  const narrated = artboards.flatMap((b) => (b.production ? [b.production.animationId] : []));
+  if (new Set(narrated).size !== narrated.length)
+    throw Error("Cada animação deve ter uma única narração.");
   // After layouts are parsed: a draw order cannot stack objects a layout places in slots.
   validateDrawOrders(motion.animations, artboards);
   const byAnimation: Record<Preset, number[]> = { Parado: [], Acenar: [], Pular: [] };
